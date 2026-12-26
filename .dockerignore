@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/__pycache__
+**/*.tsbuildinfo
+**/*.log
+**/.env*
+.git
+.venv
+.local
+.*_cache
+test-results
+playwright-report
+docs
+tests

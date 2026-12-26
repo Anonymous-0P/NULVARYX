@@ -1,0 +1,61 @@
+name: nulvaryx
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a PostgreSQL administrator password}
+      ACADEMY_PASSWORD: ${ACADEMY_PASSWORD:?Set an application password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/docker/init.sh:/docker-entrypoint-initdb.d/01-academy.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U academy -d nulvaryx"]
+      interval: 4s
+      timeout: 4s
+      retries: 25
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://academy:${ACADEMY_PASSWORD}@db:5432/nulvaryx
+      PUBLIC_ORIGIN: http://localhost:3000
+      MAILBOX_DIR: /app/mail
+      APP_ENV: development
+    command: ["sh","-ec","alembic upgrade head && python -m nx.cli publish && exec python -m uvicorn nx.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers"]
+    volumes: [mail:/app/mail]
+    networks: [data, web]
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [web]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+volumes:
+  pgdata:
+  mail:
+networks:
+  data:
+    internal: true
+  web:

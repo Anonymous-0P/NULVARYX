@@ -1,0 +1,44 @@
+# Relational design
+
+The [generated physical ER diagram](erd.md) includes the full current schema, including the standalone throttling counters and operator inbox. Refresh it and the API snapshot with `python scripts/contracts.py` using the API environment.
+
+Use PostgreSQL with UTC instants and foreign keys. Use application-generated opaque IDs for accounts and session handles, stable slugs for published content, and composite keys for per-user state. A path orders reusable modules. Each module belongs to a course. Store an immutable snapshot of each published lesson version. Changes to the assessment contract require a new slug or an explicit migration. The publisher and migration history are independent of learner writes.
+
+```mermaid
+erDiagram
+  users ||--o| user_profiles : personalizes
+  users ||--o{ sessions : holds
+  users ||--o{ email_tokens : receives
+  users ||--o{ user_roles : assigned
+  roles ||--o{ user_roles : grants
+  roles ||--o{ role_permissions : includes
+  permissions ||--o{ role_permissions : allows
+  users ||--o{ organization_members : joins
+  organizations ||--o{ organization_members : scopes
+  learning_paths ||--o{ enrollments : offers
+  users ||--o{ enrollments : chooses
+  learning_paths ||--o{ learning_path_modules : orders
+  modules ||--o{ learning_path_modules : appears
+  courses ||--o{ modules : groups
+  modules ||--o{ lessons : contains
+  lessons ||--|{ lesson_versions : records
+  lessons ||--|| quizzes : assesses
+  quizzes ||--|{ questions : asks
+  questions ||--|{ question_options : accepts
+  quizzes ||--o{ quiz_attempts : scores
+  users ||--o{ quiz_attempts : submits
+  quiz_attempts ||--|{ quiz_responses : records
+  users ||--o{ lesson_progress : earns
+  lessons ||--o{ lesson_progress : tracks
+  users ||--o{ bookmarks : saves
+  lessons ||--o{ bookmarks : marked
+  users ||--o{ student_notes : writes
+  lessons ||--o{ student_notes : annotates
+  users o|--o{ audit_logs : acts
+```
+
+Profile → current path is optional before onboarding. Enrollment, lesson progress, bookmarks and notes use unique owner and resource pairs. Completion is monotonic. A passing attempt sets the first completion instant atomically. Points and weekly activity derive from these rows. Session and mail tokens persist only as digests. Index expiry, ownership, catalog order, event timestamps and membership. Deleting a user cascades through private data and detaches audit actor references.
+
+## Planned extensions by aggregate
+
+Add course versions, prerequisites and versioned visualizations when publishing moves into the app. Lab templates own versions, machine definitions, images, tasks, hints and validators. A lab session references an owner, quota, provider and template version. Jobs, networks, instances, usage and submissions reference the session. Range templates own edges and nodes. Instances own timelines, alerts, cases and evidence. Competency evidence links an assessment attempt to career requirements and certificates. Teams and competitions own participants and validated submissions. Organizations own departments, classes, assignments, exams and grades. Add matching tenant keys and policies in the migration that enables each aggregate. No unimplemented feature gains permissions by default.

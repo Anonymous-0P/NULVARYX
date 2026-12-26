@@ -1,0 +1,298 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  Bookmark,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Clock3,
+  Flame,
+  GraduationCap,
+  Layers3,
+  Route,
+  Trophy,
+  Zap,
+} from "lucide-react";
+import { Button, Loading, Problem } from "@shared/ui/primitives";
+import { Protected } from "@/components/auth";
+import { PathArt } from "@/components/paths";
+import {
+  usePaths,
+  type Person,
+  type Progress,
+  type Summary,
+  errorText,
+} from "@/lib/api";
+
+function Dashboard({ user, data }: { user: Person; data: Progress }) {
+  const paths = usePaths();
+  const [tab, setTab] = useState("My path");
+  if (paths.error)
+    return (
+      <Problem text={errorText(paths.error)} retry={() => paths.refetch()} />
+    );
+  if (!paths.data) return <Loading />;
+  const active = paths.data.find((p) => p.id === user.path_id);
+  if (!active || !data.profile)
+    return (
+      <div className="wrap page intro">
+        <h1>Find your starting point</h1>
+        <p>Get a personal roadmap in three steps.</p>
+        <Button asChild>
+          <Link href="/onboarding">
+            Set up my path <ArrowRight size={16} />
+          </Link>
+        </Button>
+      </div>
+    );
+  const all = paths.data.flatMap((p) => p.lessons);
+  const records = data.records;
+  const done = new Set(
+    records.filter((r) => r.completed_at).map((r) => r.lesson_id),
+  );
+  const passed = active.lessons.filter((l) => done.has(l.id)).length;
+  const recent = records.find(
+    (r) => !r.completed_at && active.lessons.some((l) => l.id === r.lesson_id),
+  );
+  const resume = active.lessons.find((l) => l.id === recent?.lesson_id);
+  const next = resume ?? active.lessons.find((l) => !done.has(l.id));
+  const percent = Math.round((100 * passed) / active.lessons.length);
+  const lookup = (id: string) => all.find((l) => l.id === id);
+  const lessons =
+    tab === "My path"
+      ? active.lessons
+      : (tab === "Bookmarks" ? data.bookmarks : records.map((r) => r.lesson_id))
+          .map(lookup)
+          .filter((l): l is Summary => !!l);
+  const completed = records
+    .filter((r) => r.completed_at)
+    .sort((a, b) => Date.parse(b.completed_at!) - Date.parse(a.completed_at!));
+  const latest = completed.length ? lookup(completed[0].lesson_id) : undefined;
+  return (
+    <div className="wrap page dashboard">
+      <div className="dash-intro split">
+        <div>
+          <div className="eyebrow">
+            <GraduationCap size={16} />
+            Student workspace
+          </div>
+          <h1>
+            {records.length ? "Welcome back, " : "Welcome, "}
+            {user.name.split(" ")[0]}.
+          </h1>
+        </div>
+        <div className="row totals">
+          <span>
+            <Zap />
+            {data.xp} XP
+          </span>
+          <span>
+            <Flame />
+            {data.streak} day{data.streak === 1 ? "" : "s"} streak
+          </span>
+        </div>
+      </div>
+      <div className="dash-grid">
+        <section>
+          <div className={"panel next-lesson path-card " + active.id}>
+            <PathArt id={active.id} />
+            <div className="stack">
+              <div className="row small-label">
+                {next ? <BookOpen size={16} /> : <Trophy size={16} />}
+                {next
+                  ? resume
+                    ? "Continue learning"
+                    : "Up next"
+                  : "Path complete"}
+              </div>
+              <h2>{next?.title ?? active.title}</h2>
+              <p>
+                {next ? (
+                  <>
+                    {active.title} <span> · </span>
+                    {next.minutes} min
+                  </>
+                ) : (
+                  "You passed every knowledge check on this path."
+                )}
+              </p>
+              <div>
+                <Button asChild>
+                  <Link href={next ? "/learn/" + next.id : "/paths"}>
+                    {next
+                      ? resume
+                        ? "Resume lesson"
+                        : "Start lesson"
+                      : "Explore another path"}
+                    <ArrowRight size={16} />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+          <div className="tab-list path-tabs">
+            {["My path", "Bookmarks", "Recent"].map((t, i) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                aria-pressed={tab === t}
+              >
+                {
+                  [
+                    <Route key="path" />,
+                    <Bookmark key="save" />,
+                    <Clock3 key="time" />,
+                  ][i]
+                }
+                {t}
+              </button>
+            ))}
+          </div>
+          {tab === "My path" && (
+            <div className="stack path-summary">
+              <div className="split">
+                <h3>{active.title}</h3>
+                <Link className="text-link" href="/paths">
+                  Change path
+                </Link>
+              </div>
+              <progress
+                max={100}
+                value={percent}
+                aria-label="Current path progress"
+              />
+              <div className="split fine">
+                <span>
+                  {passed} of {active.lessons.length} modules complete
+                </span>
+                <span>{percent}%</span>
+              </div>
+            </div>
+          )}
+          <div className="lesson-list">
+            {lessons.map((l, i) => (
+              <Link key={l.id} href={"/learn/" + l.id}>
+                <span className={"order " + (done.has(l.id) ? "done" : "")}>
+                  {done.has(l.id) ? (
+                    <Check size={18} />
+                  ) : (
+                    String(i + 1).padStart(2, "0")
+                  )}
+                </span>
+                <div>
+                  <strong>{l.title}</strong>
+                  <p>
+                    {done.has(l.id)
+                      ? "Completed"
+                      : records.some((r) => r.lesson_id === l.id)
+                        ? "In progress"
+                        : "Lesson"}{" "}
+                    · {l.minutes} min
+                  </p>
+                </div>
+                <ChevronRight size={17} />
+              </Link>
+            ))}
+            {lessons.length === 0 && (
+              <p className="empty">
+                {tab === "Bookmarks"
+                  ? "Select the bookmark in a lesson to save it here."
+                  : "Open a lesson to start your history."}
+              </p>
+            )}
+          </div>
+        </section>
+        <aside className="stack">
+          <div className="panel unit">
+            <h3 className="row">
+              <CalendarDays />
+              Study activity
+            </h3>
+            <div className="week">
+              {data.week.map((d) => {
+                const date = new Date(d.date + "T12:00Z");
+                return (
+                  <div
+                    key={d.date}
+                    aria-label={d.date + " · " + d.attempts + " attempts"}
+                    title={d.date + " · " + d.attempts + " attempts"}
+                  >
+                    {date.toLocaleDateString("en", {
+                      weekday: "short",
+                      timeZone: "UTC",
+                    })}
+                    <span className={d.attempts ? "practiced" : ""}>
+                      {d.attempts ? <Check size={16} /> : date.getUTCDate()}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="fine">
+              {data.week.reduce((n, d) => n + d.attempts, 0)} checks attempted
+              in 7 days · UTC
+            </p>
+            <div className="goal">
+              <strong>Weekly plan · {data.profile.hours}h</strong>
+              <p>{data.profile.goal}</p>
+              <Link href="/onboarding" className="text-link">
+                Edit plan <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+          <div className="panel unit">
+            <h3 className="row">
+              <Trophy />
+              Learning record
+            </h3>
+            <div className="record split">
+              <span>Checks passed</span>
+              <strong>{done.size}</strong>
+            </div>
+            <div className="record split">
+              <span>Attempts</span>
+              <strong>{data.attempts}</strong>
+            </div>
+            <p className="fine">
+              {latest
+                ? "Last achievement · " + latest.title
+                : "Pass your first knowledge check to earn 100 XP."}
+            </p>
+          </div>
+          {!user.verified && (
+            <div className="unit verification">
+              <h3>Verify your email</h3>
+              <p>Use the link sent to {user.email} to confirm your account.</p>
+              <Link href="/settings" className="text-link">
+                Manage verification <ArrowRight size={15} />
+              </Link>
+            </div>
+          )}
+          <div className="unit panel">
+            <h3 className="row">
+              <Layers3 />
+              Lab availability
+            </h3>
+            <p>
+              Live machines are offline. You can still practice with the TCP
+              model.
+            </p>
+            <Link className="text-link" href="/demo">
+              Open Visual <ArrowRight size={15} />
+            </Link>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+export default function Page() {
+  return (
+    <Protected>
+      {(user, data) => <Dashboard user={user} data={data} />}
+    </Protected>
+  );
+}

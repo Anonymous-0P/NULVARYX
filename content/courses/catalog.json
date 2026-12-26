@@ -1,0 +1,678 @@
+{
+  "paths": [
+    {
+      "id": "foundations",
+      "title": "Cybersecurity Foundations",
+      "description": "Start with how computers work, then follow data across a network and learn to protect it.",
+      "role": "Security generalist",
+      "modules": [
+        "first-byte",
+        "ip-addresses",
+        "dns",
+        "tcp-handshake",
+        "access"
+      ]
+    },
+    {
+      "id": "defense",
+      "title": "SOC Analyst",
+      "description": "Trace network activity, investigate suspicious sign-ins and write a clear incident handoff.",
+      "role": "SOC analyst",
+      "modules": [
+        "tcp-handshake",
+        "log-review",
+        "triage",
+        "handoff"
+      ]
+    },
+    {
+      "id": "assessment",
+      "title": "Ethical Hacking",
+      "description": "Plan an authorized security review, map trust boundaries and report access risks.",
+      "role": "Security assessor",
+      "modules": [
+        "access",
+        "scope",
+        "boundaries",
+        "report"
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "id": "computing",
+      "title": "Digital foundations",
+      "level": 0,
+      "lessons": [
+        {
+          "id": "first-byte",
+          "title": "Where your work lives",
+          "minutes": 6,
+          "version": 1,
+          "content": {
+            "objective": "Distinguish a running program from a saved file and choose what to back up.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Follow a single edit",
+                "text": "Open a blank document and imagine typing “hello”. The editor is a program. The processor runs its instructions, while working memory (RAM) holds a changing copy of the text. Each character in this word takes one byte in UTF-8. A byte contains eight bits."
+              },
+              {
+                "heading": "What survives a restart?",
+                "text": "An explicit save writes the document to persistent storage. With autosave off, a power cut can discard later edits in RAM. A second copy on an independent device helps if the original drive fails. A shortcut pointing at the first copy does not."
+              }
+            ],
+            "practice": "Sketch two boxes labeled RAM and storage. Write “cat”, save it and add “s” with autosave off. Cross out the RAM box to model a power cut. Write down what remains and where you would keep a backup.",
+            "hint": "Follow the most recent successful save, then consider which device could fail.",
+            "terms": {
+              "RAM": "Working memory that normally loses its contents when power stops.",
+              "Bit": "A single binary digit, either 0 or 1."
+            },
+            "reference": {
+              "name": "MDN · How to work with files",
+              "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Dealing_with_files"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "Which word will the saved file contain in the exercise?",
+              "options": [
+                "cats",
+                "cat",
+                "Neither word"
+              ],
+              "correct": 1,
+              "hint": "The added letter never reached a save."
+            },
+            {
+              "prompt": "Which action protects the file if its drive fails?",
+              "options": [
+                "Create a shortcut",
+                "Keep the editor open",
+                "Save an independent backup on another device"
+              ],
+              "correct": 2,
+              "hint": "Consider which copies share a failure point."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "networking",
+      "title": "Networking fundamentals",
+      "level": 1,
+      "lessons": [
+        {
+          "id": "ip-addresses",
+          "title": "Finding a device on a network",
+          "minutes": 8,
+          "version": 1,
+          "content": {
+            "objective": "Read a small IPv4 network and decide when a packet needs a router.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Addresses and interfaces",
+                "text": "A network links devices so they can exchange data. An IP address identifies an interface in a network. IPv4 writes its 32 bits as four numbers separated by dots. Each number represents eight bits, so it can range from 0 to 255."
+              },
+              {
+                "heading": "Reading a prefix",
+                "text": "For 192.168.8.20/24, the first 24 bits identify the network. In this simple example, the first three numbers must match for direct local delivery. A router forwards packets toward other networks. Private addresses can be reused in unrelated homes."
+              }
+            ],
+            "practice": "Put 192.168.8.20/24 in the center of a page. Add a printer at 192.168.8.44, a gateway at 192.168.8.1 and a server at 192.168.9.12. Draw the first hop toward each destination using the /24 rule.",
+            "hint": "Compare the first three numbers before looking at the last one.",
+            "terms": {
+              "Prefix": "The leading bits shared by a network.",
+              "Gateway": "A router used to reach destinations beyond the local link."
+            },
+            "reference": {
+              "name": "RFC 1918 · Private address space",
+              "url": "https://www.rfc-editor.org/rfc/rfc1918#section-3"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "Which device shares the printer’s /24?",
+              "options": [
+                "192.168.9.44",
+                "192.168.8.20",
+                "192.169.8.44"
+              ],
+              "correct": 1,
+              "hint": "Compare all 24 network bits."
+            },
+            {
+              "prompt": "Where should the computer send a packet for the server first?",
+              "options": [
+                "The gateway",
+                "The printer",
+                "The local disk"
+              ],
+              "correct": 0,
+              "hint": "The server is on another network."
+            }
+          ]
+        },
+        {
+          "id": "dns",
+          "title": "From a name to an address",
+          "minutes": 8,
+          "version": 1,
+          "content": {
+            "objective": "Trace an uncached DNS lookup and predict when a cached answer can be reused.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "A name is a question",
+                "text": "Your browser needs an address for a name like portal.example.org. A local resolver asks a recursive resolver for a record. An A record carries an IPv4 address. An AAAA record carries an IPv6 address."
+              },
+              {
+                "heading": "Delegation and caching",
+                "text": "On a cold lookup the recursive resolver can start at a root server, follow a referral to the .org servers, then ask an authoritative server for example.org. Resolvers can reuse an answer until its time to live (TTL) runs out. The browser still needs a connection to the destination."
+              }
+            ],
+            "practice": "Draw the path from your device to a recursive resolver and then the three DNS server roles. Mark the time you received an A record as 09:00:00 with a TTL of 60 seconds. Trace a second lookup at 09:00:30. Assume the resolver retained the record.",
+            "hint": "A cache hit saves the recursive resolver a trip through the hierarchy.",
+            "terms": {
+              "Resolver": "Software that finds DNS records for a requester.",
+              "TTL": "How long an answer may normally remain cached, measured in seconds."
+            },
+            "reference": {
+              "name": "RFC 1034 · Domain names",
+              "url": "https://www.rfc-editor.org/rfc/rfc1034#section-5"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "What can the resolver do at 09:00:30?",
+              "options": [
+                "Return the cached address",
+                "Open a browser tab",
+                "Assign a new local address"
+              ],
+              "correct": 0,
+              "hint": "Only half of the TTL has passed."
+            },
+            {
+              "prompt": "Which record type contains an IPv6 address?",
+              "options": [
+                "A",
+                "MX",
+                "AAAA"
+              ],
+              "correct": 2,
+              "hint": "The longer address has the longer record name."
+            }
+          ]
+        },
+        {
+          "id": "tcp-handshake",
+          "title": "The TCP three-way handshake",
+          "minutes": 12,
+          "version": 1,
+          "content": {
+            "objective": "Trace the three messages that open a TCP connection and predict the next acknowledgment number.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Before the first byte",
+                "text": "Imagine opening a course page over a new TCP connection. Your browser is the client. A web server is listening for requests. Before either sends page content, the two computers agree on a starting number for each direction of the conversation."
+              },
+              {
+                "heading": "Two independent counters",
+                "text": "TCP tracks an ordered stream of bytes in each direction. A sequence number (SEQ) marks a position in one stream. An acknowledgment (ACK) tells the peer which position to send next. Each SYN uses one position, even when it carries no data. An empty ACK uses none."
+              },
+              {
+                "heading": "After the handshake",
+                "text": "When both sides have acknowledged the other’s SYN, both can exchange data. This example leaves out packet loss, retries and options. TCP alone does not verify a website’s identity or encrypt its contents. For HTTPS over TCP, a separate TLS handshake provides those protections."
+              }
+            ],
+            "practice": "Set the client start to 400 and the server start to 900. Before stepping forward, predict the ACK value for each reply. Inspect both packets, then change just the client start. Which acknowledgment changes?",
+            "hint": "Trace the arrow back to the sender of the previous SYN. Add one to that sender’s starting number.",
+            "terms": {
+              "TCP": "Transmission Control Protocol, a reliable ordered byte stream between endpoints.",
+              "SYN": "A flag that synchronizes starting sequence numbers.",
+              "ACK": "A flag indicating the acknowledgment field is significant.",
+              "Segment": "A TCP header and any data it carries.",
+              "Port": "A number used to identify a service or connection endpoint."
+            },
+            "reference": {
+              "name": "RFC 9293 §3.5 · Establishing a connection",
+              "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.5"
+            },
+            "visual": "tcp"
+          },
+          "questions": [
+            {
+              "prompt": "A client sends a SYN with SEQ 400 and no data. What ACK value should the server return?",
+              "options": [
+                "400",
+                "401",
+                "900"
+              ],
+              "correct": 1,
+              "hint": "A SYN consumes one position in the client stream."
+            },
+            {
+              "prompt": "The server replies with SYN + ACK and SEQ 900. Which segment completes the handshake?",
+              "options": [
+                "Server → Client · ACK 401",
+                "Client → Server · SYN 901",
+                "Client → Server · ACK 901"
+              ],
+              "correct": 2,
+              "hint": "The client must confirm receipt of the server’s SYN."
+            },
+            {
+              "prompt": "What have the two endpoints established?",
+              "options": [
+                "A shared encryption key",
+                "A TCP connection with synchronized sequence numbers",
+                "The legal identity of the server owner"
+              ],
+              "correct": 1,
+              "hint": "Think about what the two counters track."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permissions",
+      "title": "Security fundamentals",
+      "level": 3,
+      "lessons": [
+        {
+          "id": "access",
+          "title": "Who can read this file?",
+          "minutes": 7,
+          "version": 1,
+          "content": {
+            "objective": "Separate identity from permission and choose the narrowest access needed for a task.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Two different decisions",
+                "text": "Authentication checks who signed in. Authorization checks whether that identity can perform a specific action on a specific resource. A student may sign in successfully and still be unable to read a classmate’s notes."
+              },
+              {
+                "heading": "Only the access needed",
+                "text": "A tutor reviewing your report needs read access to that report. Granting edit permission to the entire class folder also exposes unrelated files. A server should check access on every request and deny it when no rule allows it."
+              }
+            ],
+            "practice": "Make a table with writer, reviewer and classmate as rows. Add read, edit and delete columns. The writer owns the report, the reviewer only reads it and the classmate has no role. Mark each permitted action.",
+            "hint": "Start with all actions denied. Grant one action at a time.",
+            "terms": {
+              "Least privilege": "Granting only the permissions necessary for a task.",
+              "Resource": "An object such as a file, record or course."
+            },
+            "reference": {
+              "name": "OWASP · Authorization",
+              "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "A reviewer needs to read one submitted report. Which grant fits?",
+              "options": [
+                "Edit all reports",
+                "Read that report only",
+                "Manage classroom accounts"
+              ],
+              "correct": 1,
+              "hint": "Look at the action and the scope."
+            },
+            {
+              "prompt": "What should decide whether a signed-in classmate can delete the report?",
+              "options": [
+                "A hidden delete button",
+                "A successful login",
+                "A server-side authorization check"
+              ],
+              "correct": 2,
+              "hint": "Signing in identifies the requester."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sentinel",
+      "title": "Defensive investigations",
+      "level": 4,
+      "lessons": [
+        {
+          "id": "log-review",
+          "title": "Reading an event log",
+          "minutes": 9,
+          "version": 1,
+          "content": {
+            "objective": "Reconstruct a short sequence from synthetic records while preserving original timestamps.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Find the key fields",
+                "text": "A useful event records when something happened, where it happened, who or what acted, and the outcome. Two records with the same account name may come from different devices. Keep that distinction when grouping events."
+              },
+              {
+                "heading": "Compare on one clock",
+                "text": "Record A shows “10:02 +02:00 • mika • tablet • success”. Record B shows “08:01 UTC • mika • laptop • denied”. Subtract two hours from the first time before sorting. Preserve the original values alongside the normalized times."
+              }
+            ],
+            "practice": "Copy both entries to your notes. Add “08:03 UTC • mika • laptop • success”. Order them in UTC and write one factual sentence about the laptop. Avoid guessing who was holding it.",
+            "hint": "Normalize the clock first. A device label tells you where the event came from.",
+            "terms": {
+              "UTC": "A common time reference for comparing records.",
+              "Outcome": "The recorded result of an action."
+            },
+            "reference": {
+              "name": "OWASP · Logging",
+              "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "Which event happened first?",
+              "options": [
+                "Tablet success",
+                "Laptop success",
+                "Laptop denial"
+              ],
+              "correct": 2,
+              "hint": "The tablet time becomes 08:02 UTC."
+            },
+            {
+              "prompt": "What can the records support?",
+              "options": [
+                "The laptop recorded a denial and then a success",
+                "Mika stole a tablet",
+                "All three events came from one device"
+              ],
+              "correct": 0,
+              "hint": "Separate observed fields from assumptions."
+            }
+          ]
+        },
+        {
+          "id": "triage",
+          "title": "Triage a sign-in alert",
+          "minutes": 10,
+          "version": 1,
+          "content": {
+            "objective": "Choose corroborating evidence and distinguish a signal from a confirmed incident.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "A signal with context",
+                "text": "A synthetic alert reports a new device login for a finance analyst at 02:10 UTC. A second event shows a sensitive export at 02:12. The travel calendar shows an approved trip. Travel can explain a location change but leaves the new device and export unexplained."
+              },
+              {
+                "heading": "Test an explanation",
+                "text": "Compare the device identifier against managed inventory and contact the user through a known channel. Preserve the event IDs. If the user denies the activity, follow the response playbook and escalate with the evidence."
+              }
+            ],
+            "practice": "Write two plausible explanations. For each, list an observation that would weaken it. Draft a two-line handoff including the times, why the export matters and what remains unknown.",
+            "hint": "A calendar entry does not identify a device or confirm an action.",
+            "terms": {
+              "Triage": "Prioritizing cases based on evidence, potential harm and urgency.",
+              "Corroboration": "Independent evidence that supports or challenges an explanation."
+            },
+            "reference": {
+              "name": "NIST SP 800-61 Rev. 3 · Incident response",
+              "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "Which next check would clarify the new-device alert?",
+              "options": [
+                "Ignore the alert during travel",
+                "Check inventory and contact the analyst through a known channel",
+                "Delete the export log"
+              ],
+              "correct": 1,
+              "hint": "Seek evidence independent of the login."
+            },
+            {
+              "prompt": "Which detail raises potential impact?",
+              "options": [
+                "The approved trip alone",
+                "The time zone label",
+                "The sensitive export two minutes later"
+              ],
+              "correct": 2,
+              "hint": "Consider the type of data involved."
+            }
+          ]
+        },
+        {
+          "id": "handoff",
+          "title": "Write an incident handoff",
+          "minutes": 8,
+          "version": 1,
+          "content": {
+            "objective": "Write a defensible incident summary with an explicit owner and next action.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Record what changed",
+                "text": "In this fictional case a file was shared publicly at 11:03 UTC. The owner confirmed the change was accidental. At 11:09 a responder restricted the link. Download logs are still pending."
+              },
+              {
+                "heading": "Name the uncertainty",
+                "text": "A useful handoff separates evidence, action and open questions. Report the exposure window. Keep a link to the preserved record in the approved case store. Assign someone to check downloads and set a time for the next update."
+              }
+            ],
+            "practice": "Write four lines titled evidence, impact, action and follow-up. Name the storage team as the owner of the log review. Read it back and remove claims the evidence cannot support.",
+            "hint": "Visibility is known. Who downloaded the file is still uncertain.",
+            "terms": {
+              "Containment": "Limiting the effects of an incident.",
+              "Exposure window": "The period during which unintended access was possible."
+            },
+            "reference": {
+              "name": "NIST SP 800-61 Rev. 3 · Incident response",
+              "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "How long was the public share active?",
+              "options": [
+                "Six minutes",
+                "Nine minutes",
+                "The entire day"
+              ],
+              "correct": 0,
+              "hint": "Subtract the two UTC timestamps."
+            },
+            {
+              "prompt": "Which statement is supported?",
+              "options": [
+                "Nobody downloaded it",
+                "Download activity is still under review",
+                "The file was destroyed"
+              ],
+              "correct": 1,
+              "hint": "Check which logs are available."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phantom",
+      "title": "Assessment planning",
+      "level": 4,
+      "lessons": [
+        {
+          "id": "scope",
+          "title": "Define an authorized review",
+          "minutes": 7,
+          "version": 1,
+          "content": {
+            "objective": "Identify the limits of a written assessment and choose when to stop.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Permission has boundaries",
+                "text": "A fictional library permits a review of its training portal’s role matrix on Tuesday from 13:00 to 15:00 UTC. The signed plan excludes the live catalog, student data and any changes to accounts. Only the supplied documents may be used."
+              },
+              {
+                "heading": "An unexpected request",
+                "text": "At 14:00 a colleague suggests including the live catalog. Pause that request. Document the proposed change and ask the named owner for a revised written plan. Continue only the work already authorized."
+              }
+            ],
+            "practice": "Draft a scope statement with the owner, permitted artifact, window, exclusions and stop condition. Add a sentence explaining how you would handle an accidental disclosure of private data.",
+            "hint": "A request can change the plan only through the agreed approval process.",
+            "terms": {
+              "Scope": "The precise boundaries of an authorized task.",
+              "Stop condition": "An event requiring work to pause for review."
+            },
+            "reference": {
+              "name": "NIST SP 800-115 · Assessment planning",
+              "url": "https://csrc.nist.gov/pubs/sp/800/115/final"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "Which task is in scope at 14:00 UTC on Tuesday?",
+              "options": [
+                "Changing an account",
+                "Reviewing the provided role matrix",
+                "Checking the live catalog"
+              ],
+              "correct": 1,
+              "hint": "The agreement covers a document only."
+            },
+            {
+              "prompt": "What should happen if private records appear?",
+              "options": [
+                "Pause and notify the named owner",
+                "Copy them into the report",
+                "Forward them to the class"
+              ],
+              "correct": 0,
+              "hint": "Minimize further exposure."
+            }
+          ]
+        },
+        {
+          "id": "boundaries",
+          "title": "Map a trust boundary",
+          "minutes": 9,
+          "version": 1,
+          "content": {
+            "objective": "Locate where a request changes trust and identify the control that belongs there.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "Draw the actors",
+                "text": "A training portal has a student browser, a course service and a private notes store. The browser sends a request for a note. The course service knows the signed-in identity and can look up note ownership."
+              },
+              {
+                "heading": "Follow the decision",
+                "text": "An arrow from the browser to the service crosses a trust boundary. The service treats the note identifier as input and checks ownership using the authenticated identity. A second boundary separates the service from storage."
+              }
+            ],
+            "practice": "Draw three boxes and two arrows. Label the data on each arrow. Add a decision diamond for “Owner matches?” and trace what the service should return if the answer is no.",
+            "hint": "The component that knows both identity and ownership can make the decision.",
+            "terms": {
+              "Trust boundary": "A point where data enters a different security context.",
+              "Data flow": "The movement of information between components."
+            },
+            "reference": {
+              "name": "OWASP · Threat modeling",
+              "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "Which component must enforce the ownership check?",
+              "options": [
+                "The screen layout",
+                "The browser’s bookmark list",
+                "The course service"
+              ],
+              "correct": 2,
+              "hint": "Find the component with authoritative ownership data."
+            },
+            {
+              "prompt": "What should the service return to a non-owner?",
+              "options": [
+                "No private content",
+                "The first paragraph",
+                "A copy of the note"
+              ],
+              "correct": 0,
+              "hint": "No permission was granted."
+            }
+          ]
+        },
+        {
+          "id": "report",
+          "title": "Recommend a corrective action",
+          "minutes": 9,
+          "version": 1,
+          "content": {
+            "objective": "Turn an access review into a clear finding that a developer can verify.",
+            "prerequisite": "No prior experience needed.",
+            "sections": [
+              {
+                "heading": "From observation to impact",
+                "text": "In a supplied policy table, the reviewer role may edit every draft. The requirement permits reading only the assigned draft. Quote the two entries and describe the potential for unintended edits without claiming that any edits happened."
+              },
+              {
+                "heading": "Make the fix testable",
+                "text": "Recommend restricting reviewers to read-only access on assigned drafts. Ask the owner to verify an allowed read, a denied edit and a denied read on an unrelated draft using controlled fixtures. Record who will review the results."
+              }
+            ],
+            "practice": "Write a five-sentence finding covering evidence, requirement, risk, corrective action and acceptance criteria. Imagine that the reader has never seen the role table.",
+            "hint": "A good acceptance check includes a permitted action as well as denied actions.",
+            "terms": {
+              "Finding": "An evidenced gap between an observed state and a requirement.",
+              "Acceptance criteria": "Conditions used to verify that a change achieved its goal."
+            },
+            "reference": {
+              "name": "OWASP · Authorization",
+              "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+            },
+            "visual": null
+          },
+          "questions": [
+            {
+              "prompt": "Which observation is documented?",
+              "options": [
+                "Reviewers changed every draft",
+                "The policy grants edit access to every draft",
+                "The entire system failed"
+              ],
+              "correct": 1,
+              "hint": "Compare the table with the documented rule."
+            },
+            {
+              "prompt": "Which check confirms the required access still works?",
+              "options": [
+                "A reviewer can read their assigned draft",
+                "Everyone can delete drafts",
+                "Reviewers are locked out entirely"
+              ],
+              "correct": 0,
+              "hint": "Check legitimate use as well as denials."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

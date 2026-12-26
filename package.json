@@ -1,0 +1,24 @@
+{
+  "name": "nulvaryx",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @nulvaryx/web",
+    "build": "npm run build -w @nulvaryx/web",
+    "start": "npm run start -w @nulvaryx/web",
+    "lint": "eslint --config apps/web/eslint.config.mjs apps/web/src packages tests/e2e",
+    "typecheck": "npm run typecheck -w @nulvaryx/web",
+    "test:e2e": "playwright test",
+    "format": "prettier --write apps/web/src packages tests/e2e playwright.config.ts",
+    "format:check": "prettier --check apps/web/src packages tests/e2e playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@axe-core/playwright": "4.14.1",
+    "prettier": "3.10.3"
+  }
+}

@@ -1,0 +1,88 @@
+# NULVARYX
+
+**From Zero. Beyond Limits.**
+
+A working local Academy with a Next.js App Router interface, FastAPI and PostgreSQL. This repository delivers the first student journey and the first interactive networking lesson. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the release boundary and test record.
+
+## Open the app
+
+Use [http://localhost:3000](http://localhost:3000) for the UI. Use this exact hostname for browser writes. You can [try the TCP model](http://localhost:3000/demo) without an account.
+
+1. Choose **Get started**. Enter an email, a name and a unique password of 12–128 characters.
+2. Describe your experience, optionally try the placement check and choose a path. The SOC Analyst path starts with the TCP model. You can also [open the full TCP lesson](http://localhost:3000/learn/tcp-handshake) directly.
+3. Change both starting numbers under **Adjust parameters**. Inspect a segment, bookmark the lesson, write a note and wait for **Saved**. Pass the check to earn 100 XP once. Return to the dashboard and switch paths to see shared credit.
+4. In local development, verification and recovery messages are private text files in `.local/mail`. Open the newest matching link in the browser. Students can learn immediately. Administrator privileges require a verified account.
+5. Open the account menu to review devices, export a learning summary or delete the account. Use **Ctrl/Cmd + K** for search.
+
+## Windows startup
+
+Use Windows x64, PowerShell 7, Node.js 24 with npm, Python 3.14 and free loopback ports 3000, 8000 and 55432. Run commands from the repository root. The initial setup downloads packages. No AI model, Docker daemon, hypervisor or paid service is needed.
+
+```powershell
+.\scripts\dev.ps1
+```
+
+This creates a virtual environment, installs packages, starts a workspace-owned PostgreSQL 17 cluster, applies migrations, publishes the catalog and runs FastAPI and Next. Pass `-ProductionBuild` to test the optimized UI locally. This flag leaves the API in local development mode. Stop a foreground run with Ctrl+C. PostgreSQL persists. Stop it separately with `.\scripts\postgres.ps1 -Stop` when finished.
+
+If the application is already running, use it directly. To stop the detached preview created during initial delivery, use `.\scripts\stop-preview.ps1`. This checks the recorded process identity and leaves the database running. Do not start another app on occupied ports.
+
+The project-local database is separate from any system PostgreSQL installation. The bootstrap creates random credentials in ignored files. Keep `.env`, `.local` and the private API source out of publicly served directories. To use an existing database, configure `.env` from [the example](.env.example) and follow [the manual startup procedure](docs/deployment/runbook.md).
+
+## Compose startup
+
+With Docker Compose and Python available, run these commands instead of the native Windows launcher. Compose uses separate credentials, database and mailbox volumes.
+
+```sh
+python scripts/compose_env.py
+docker compose --env-file .local/compose.env up --build -d
+docker compose --env-file .local/compose.env ps
+docker compose --env-file .local/compose.env exec api ls -t /app/mail
+```
+
+Read a local test message with `docker compose --env-file .local/compose.env exec api cat /app/mail/FILENAME`. Use `docker compose --env-file .local/compose.env down` to stop while keeping the volumes. The Compose schema has been checked locally. Container startup and scans need a Docker runner.
+
+## Operator access
+
+There are no preset accounts or shared credentials. After registering and verifying your own account, an authorized operator with local database access can promote it. Replace the example email with that verified address.
+
+```powershell
+$env:PYTHONPATH = 'apps/api'
+.venv\Scripts\python.exe -m nx.cli promote operator@example.org
+```
+
+Sign in again and open [Administration](http://localhost:3000/admin). Use `demote` to remove the role. Both actions invalidate the target’s sessions and record an audit event. The operator UI can suspend student access, inspect activity and review private contact requests. Platform administrators cannot suspend each other through the web UI.
+
+## Verification
+
+Use dedicated local development data. The browser suite creates disposable accounts, tests the private mailbox and temporarily promotes its own test operator. It expects the native app at localhost:3000 and API at 127.0.0.1:8000. Never point it at a shared or hosted environment.
+
+```powershell
+.venv\Scripts\alembic.exe check
+.venv\Scripts\ruff.exe check apps/api database tests scripts
+.venv\Scripts\ruff.exe format --check apps/api database tests scripts
+.venv\Scripts\mypy.exe apps/api
+.venv\Scripts\python.exe -m pytest -q
+node --test tests/unit/handshake.test.mjs
+npm run lint
+npm run format:check
+npm run typecheck
+npm run build
+npm run test:e2e
+.venv\Scripts\python.exe tests/load/read.py
+npm audit
+.venv\Scripts\python.exe -m pip_audit -r apps/api/requirements.txt --no-deps --disable-pip
+```
+
+Run the browser and read checks with the services up. Stop a running optimized Next server before replacing its build. Playwright uses installed Microsoft Edge on Windows. On Linux install Chromium with `npx playwright install --with-deps chromium`. Pytest runs in a disposable schema of a loopback database named `nulvaryx_test`.
+
+## Project map
+
+| Area | Entry point |
+| --- | --- |
+| Requirements and phases | [Product brief](docs/product.md), [milestones](docs/plan.md), [current evidence](PROJECT_STATUS.md) |
+| System | [Architecture](docs/architecture/overview.md), [database and ER diagram](docs/architecture/schema.md), [HTTP contracts](docs/api/contracts.md) |
+| Interface | [Design system](docs/design-system.md), [web app](apps/web/src), [shared UI](packages/ui), [TCP engine](packages/visualization-engine) |
+| Education | [Curriculum and publishing](docs/curriculum/publishing.md), [private catalog](content/courses/catalog.json) |
+| Operations | [Deployment, backups and troubleshooting](docs/deployment/runbook.md), [threat model](docs/security/threat-model.md), [licenses](docs/architecture/licenses.md) |
+
+This pilot has no terminal, hypervisor bridge or live lab provider. The diagrams and fictional exercises do not create network traffic to training targets. Do not expose the local setup to the public internet.

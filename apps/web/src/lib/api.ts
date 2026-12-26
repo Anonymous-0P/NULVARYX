@@ -1,0 +1,126 @@
+import { useQuery } from "@tanstack/react-query";
+
+export interface Person {
+  id: string;
+  email: string;
+  name: string;
+  path_id: string | null;
+  verified: boolean;
+  admin: boolean;
+}
+export interface Summary {
+  id: string;
+  title: string;
+  minutes: number;
+  module_id: string;
+}
+export interface Path {
+  id: string;
+  title: string;
+  description: string;
+  role: string;
+  lessons: Summary[];
+}
+export interface Course {
+  id: string;
+  title: string;
+  level: number;
+  lessons: Summary[];
+}
+export interface Lesson extends Summary {
+  content: {
+    objective: string;
+    prerequisite: string;
+    sections: { heading: string; text: string }[];
+    practice: string;
+    hint: string;
+    terms: Record<string, string>;
+    reference: { name: string; url: string };
+    visual: "tcp" | null;
+  };
+  questions: {
+    id: string;
+    prompt: string;
+    options: { id: string; label: string }[];
+  }[];
+}
+export interface Profile {
+  experience: string;
+  networking: string;
+  programming: string;
+  linux: string;
+  interest: string;
+  job: string;
+  goal: string;
+  hours: number;
+  placement: number | null;
+  path_id: string;
+}
+export interface Progress {
+  profile: Profile | null;
+  records: {
+    lesson_id: string;
+    completed_at: string | null;
+    updated_at: string;
+    step: number;
+    simulation: { client: number; server: number } | null;
+  }[];
+  notes: Record<string, string>;
+  bookmarks: string[];
+  week: { date: string; attempts: number; completions: number }[];
+  xp: number;
+  streak: number;
+  attempts: number;
+}
+export type Message = { message: string };
+export class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+export async function api<T = Message>(
+  url: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const response = await fetch("/api/v1/" + url, {
+    method,
+    keepalive: method === "PUT" && url.endsWith("/state"),
+    credentials: "same-origin",
+    cache: "no-store",
+    ...(method !== "GET"
+      ? {
+          headers: { "Content-Type": "application/json", "X-Nulvaryx": "1" },
+          body: JSON.stringify(body ?? {}),
+        }
+      : {}),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok)
+    throw new RequestError(
+      typeof data?.detail === "string"
+        ? data.detail
+        : "Service unavailable. Please try again.",
+      response.status,
+    );
+  return data as T;
+}
+
+export function useData<T>(key: string, enabled = true, scope = "") {
+  return useQuery<T>({
+    queryKey: [key, scope],
+    queryFn: () => api<T>(key),
+    enabled,
+  });
+}
+export const useMe = () => useData<Person | null>("users/me");
+export const usePaths = () => useData<Path[]>("learning-paths");
+export const useProgress = (user?: Person | null) =>
+  useData<Progress>("progress", !!user, user?.id);
+export const errorText = (e: unknown) =>
+  e instanceof Error ? e.message : "Something went wrong. Please try again.";
+export const duration = (path: Pick<Path, "lessons">) =>
+  path.lessons.reduce((total, l) => total + l.minutes, 0);

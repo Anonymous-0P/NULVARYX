@@ -1,0 +1,242 @@
+.path-lead.path-card {
+  align-items: center;
+  padding: clamp(24px, 4vw, 54px);
+  margin-block: 26px 46px;
+}
+.path-lead.path-card:hover {
+  transform: none;
+}
+.path-lead .intro {
+  width: 64%;
+  margin: 0;
+}
+.path-lead .path-art {
+  width: min(30%, 340px);
+  right: 4%;
+}
+.catalog-block,
+.career-layout,
+.info-columns {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr;
+  gap: 7%;
+  padding: 38px 0;
+}
+.catalog-block {
+  border-top: 1px solid var(--line);
+}
+.catalog-block .eyebrow {
+  margin-bottom: 12px;
+}
+.catalog-block > div:first-child p {
+  margin-top: 14px;
+}
+.catalog-block .lesson-list a:first-child {
+  padding-top: 0;
+}
+.catalog-block .lesson-list a:last-child {
+  border: none;
+}
+.catalog-search {
+  min-height: 48px;
+  margin-bottom: 42px;
+  background: var(--panel);
+}
+.career-layout {
+  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr 2.3fr;
+}
+.career-select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.career-select button {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-radius: 9px;
+  color: var(--body);
+  text-align: left;
+}
+.career-select button:hover,
+.career-select [aria-pressed="true"] {
+  color: var(--brand);
+  background: var(--soft);
+}
+.career-layout section p {
+  max-width: 690px;
+  line-height: 1.7;
+}
+.info-columns {
+  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(240px, 0.7fr) 1.6fr;
+  gap: 9%;
+}
+.info-columns .info-body {
+  max-width: 770px;
+}
+.info-body section {
+  padding-bottom: 26px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+.info-body h2 {
+  font-size: 23px;
+  margin-bottom: 12px;
+}
+.info-body p {
+  font-size: 16px;
+  line-height: 1.75;
+}
+.info-body .text-link {
+  margin-top: 16px;
+}
+.directory {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+}
+.directory a {
+  color: var(--sub);
+  font-size: 14px;
+}
+.directory a:hover,
+.directory a[aria-current] {
+  color: var(--brand);
+}
+@media (max-width: 820px) {
+  .catalog-block,
+  .career-layout,
+  .info-columns {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .directory {
+    flex-direction: row;
+    flex-wrap: wrap;
+    order: 2;
+  }
+  .path-lead .intro {
+    width: 100%;
+  }
+  .path-lead .path-art {
+    top: 90px;
+    opacity: 0.33;
+    right: -2%;
+  }
+  .path-lead h1 {
+    width: 75%;
+  }
+  .career-select {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .career-select button {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .career-select button svg {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .path-lead .intro h1 {
+    font-size: 28px;
+    width: 100%;
+  }
+  .path-lead .path-art {
+    display: none;
+  }
+  .path-lead .intro .btn {
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+}
+.settings {
+  max-width: 770px;
+}
+.settings h1 {
+  font-size: 40px;
+  margin-bottom: 12px;
+}
+.settings h2 {
+  font-size: 21px;
+}
+.settings .unit p {
+  margin-top: 5px;
+}
+.settings .split {
+  flex-wrap: wrap;
+}
+.device {
+  padding: 18px 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+}
+.device + .device {
+  border-top: 1px solid var(--line);
+}
+.device:last-child {
+  padding-bottom: 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 26px;
+  gap: 20px;
+}
+.stats div {
+  font-size: 14px;
+  color: var(--sub);
+}
+.stats strong {
+  display: block;
+  font-size: 30px;
+  color: var(--text);
+}
+.table-wrap {
+  overflow: auto;
+  margin-block: 20px;
+}
+table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font-weight: 500;
+  color: var(--sub);
+  background: var(--panel);
+}
+td p {
+  font-size: 13px;
+}
+.pagination {
+  margin-top: 24px;
+  font-size: 14px;
+  color: var(--sub);
+}
+@media (max-width: 640px) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .device {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .settings h1 {
+    font-size: 32px;
+  }
+}

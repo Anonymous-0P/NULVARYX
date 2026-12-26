@@ -1,0 +1,205 @@
+"use client";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { Download, Check, MonitorSmartphone, Trash2, Mail } from "lucide-react";
+import { Protected, PasswordField } from "@/components/auth";
+import { Button, Problem, Loading } from "@shared/ui/primitives";
+import { api, errorText, useData, type Person, type Progress } from "@/lib/api";
+
+type Device = {
+  id: string;
+  current: boolean;
+  device: string;
+  created_at: string;
+  expires_at: string;
+};
+
+function Account({ user, data }: { user: Person; data: Progress }) {
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const devices = useData<Device[]>("auth/sessions", true, user.id);
+  const cache = useQueryClient();
+  const router = useRouter();
+  async function perform(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await action();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function remove(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(e.currentTarget));
+    perform(async () => {
+      await api("users/me", "DELETE", body);
+      cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "users/me" });
+      cache.setQueryData(["users/me", ""], null);
+      router.replace("/");
+    });
+  }
+  function exportData() {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify({ account: user, learning: data }, null, 2)], {
+        type: "application/json",
+      }),
+    );
+    const a = document.createElement("a");
+    a.download = "nulvaryx-learning.json";
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  return (
+    <div className="wrap page settings stack">
+      <h1>Account settings</h1>
+      <section className="panel unit stack">
+        <h2 className="row">
+          <Mail size={20} />
+          Email address
+        </h2>
+        <div className="split">
+          <div>
+            <strong>{user.name}</strong>
+            <p>{user.email}</p>
+          </div>
+          {user.verified ? (
+            <span className="passed">
+              <Check size={16} />
+              Verified
+            </span>
+          ) : (
+            <Button
+              variant="secondary"
+              size="small"
+              disabled={busy}
+              onClick={() =>
+                perform(async () => {
+                  setMessage((await api("auth/resend", "POST")).message);
+                })
+              }
+            >
+              Resend verification
+            </Button>
+          )}
+        </div>
+        {!user.verified && (
+          <p className="fine">
+            In local development, open the newest verification message in the
+            private mail folder on the server.
+          </p>
+        )}
+      </section>
+      {message && (
+        <p className="notice" role="status">
+          {message}
+        </p>
+      )}
+      {error && !confirm && <Problem text={error} />}
+      <section className="panel unit">
+        <h2 className="row">
+          <MonitorSmartphone size={20} />
+          Devices and sessions
+        </h2>
+        {devices.error ? (
+          <Problem
+            text={errorText(devices.error)}
+            retry={() => devices.refetch()}
+          />
+        ) : !devices.data ? (
+          <Loading />
+        ) : (
+          devices.data.map((d) => (
+            <div className="device" key={d.id}>
+              <div>
+                <strong>{d.current ? "This browser" : "Other session"}</strong>
+                <p className="fine">{d.device}</p>
+                <p className="fine">
+                  Expires {new Date(d.expires_at).toLocaleString()}
+                </p>
+              </div>
+              {!d.current && (
+                <Button
+                  variant="secondary"
+                  size="small"
+                  disabled={busy}
+                  onClick={() =>
+                    perform(async () => {
+                      await api("auth/sessions/" + d.id, "DELETE");
+                      await devices.refetch();
+                    })
+                  }
+                >
+                  Revoke
+                </Button>
+              )}
+            </div>
+          ))
+        )}
+      </section>
+      <section className="panel unit stack">
+        <h2>Privacy and data</h2>
+        <p>
+          Download your profile, saved notes, bookmarks and progress summary.
+          Only share this file with people you trust.
+        </p>
+        <div className="actions">
+          <Button variant="secondary" onClick={exportData}>
+            <Download size={16} />
+            Export learning data
+          </Button>
+          {!confirm && (
+            <Button
+              variant="danger"
+              onClick={() => {
+                setError("");
+                setConfirm(true);
+              }}
+            >
+              <Trash2 size={16} />
+              Delete account
+            </Button>
+          )}
+        </div>
+        {confirm && (
+          <form onSubmit={remove} className="stack">
+            <h3>Permanently delete account?</h3>
+            <p>
+              This removes your account, sessions and private learning records.
+              This action cannot be undone.
+            </p>
+            <PasswordField current />
+            {error && <Problem text={error} />}
+            <div className="actions">
+              <Button disabled={busy} variant="danger" type="submit">
+                Delete permanently
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setConfirm(false);
+                  setError("");
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}
+export default function Page() {
+  return (
+    <Protected>{(user, data) => <Account user={user} data={data} />}</Protected>
+  );
+}
