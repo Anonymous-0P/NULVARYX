@@ -354,3 +354,16 @@ progress::-moz-progress-bar {
     gap: 17px;
   }
 }
+
+.google-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.google-divider::before,
+.google-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

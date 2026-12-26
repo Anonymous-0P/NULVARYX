@@ -43,6 +43,109 @@
         }
       }
     },
+    "/api/v1/auth/google/config": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Google Config",
+        "operationId": "google_config_api_v1_auth_google_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Google Config Api V1 Auth Google Config Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Google Login",
+        "operationId": "google_login_api_v1_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Google"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -213,7 +316,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Confirm"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Confirm"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Google"
+                  }
+                ],
+                "title": "Body"
               }
             }
           },
@@ -469,6 +580,23 @@
         ],
         "summary": "Resend",
         "operationId": "resend_api_v1_auth_resend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Resend"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -494,6 +622,16 @@
           },
           "429": {
             "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1687,6 +1825,315 @@
           }
         }
       }
+    },
+    "/api/v1/machines": {
+      "get": {
+        "tags": [
+          "Browser machines"
+        ],
+        "summary": "Machines",
+        "operationId": "machines_api_v1_machines_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/machines/start": {
+      "post": {
+        "tags": [
+          "Browser machines"
+        ],
+        "summary": "Start",
+        "operationId": "start_api_v1_machines_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Start"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/machines/{run_id}/boot": {
+      "post": {
+        "tags": [
+          "Browser machines"
+        ],
+        "summary": "Boot",
+        "operationId": "boot_api_v1_machines__run_id__boot_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machines/{run_id}/flags": {
+      "post": {
+        "tags": [
+          "Browser machines"
+        ],
+        "summary": "Submit",
+        "operationId": "submit_api_v1_machines__run_id__flags_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Submission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grade"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machines/{run_id}": {
+      "delete": {
+        "tags": [
+          "Browser machines"
+        ],
+        "summary": "Stop",
+        "operationId": "stop_api_v1_machines__run_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1875,6 +2322,13 @@
             "type": "array",
             "title": "Records"
           },
+          "machine_solves": {
+            "items": {
+              "$ref": "#/components/schemas/MachineCredit"
+            },
+            "type": "array",
+            "title": "Machine Solves"
+          },
           "bookmarks": {
             "items": {
               "type": "string"
@@ -1913,6 +2367,7 @@
         "required": [
           "profile",
           "records",
+          "machine_solves",
           "bookmarks",
           "notes",
           "week",
@@ -2091,6 +2546,49 @@
         ],
         "title": "Event"
       },
+      "Google": {
+        "properties": {
+          "id_token": {
+            "type": "string",
+            "maxLength": 8192,
+            "minLength": 32,
+            "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+            "title": "Id Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id_token"
+        ],
+        "title": "Google"
+      },
+      "Grade": {
+        "properties": {
+          "objective": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "newly_solved": {
+            "type": "boolean",
+            "title": "Newly Solved"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objective",
+          "newly_solved"
+        ],
+        "title": "Grade"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2103,6 +2601,12 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Input": {
+        "properties": {},
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Input"
       },
       "LessonView": {
         "properties": {
@@ -2199,6 +2703,74 @@
           "password"
         ],
         "title": "Login"
+      },
+      "MachineCredit": {
+        "properties": {
+          "machine": {
+            "type": "string",
+            "title": "Machine"
+          },
+          "objective": {
+            "type": "integer",
+            "title": "Objective"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "machine",
+          "objective",
+          "created_at"
+        ],
+        "title": "MachineCredit"
+      },
+      "MachineState": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Time"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Run"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "solves": {
+            "items": {
+              "$ref": "#/components/schemas/MachineCredit"
+            },
+            "type": "array",
+            "title": "Solves"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "minutes",
+          "server_time",
+          "active",
+          "solves"
+        ],
+        "title": "MachineState"
       },
       "Message": {
         "properties": {
@@ -2319,6 +2891,10 @@
             "type": "boolean",
             "title": "Verified"
           },
+          "firebase": {
+            "type": "boolean",
+            "title": "Firebase"
+          },
           "admin": {
             "type": "boolean",
             "title": "Admin"
@@ -2341,6 +2917,7 @@
           "name",
           "email",
           "verified",
+          "firebase",
           "admin",
           "path_id"
         ],
@@ -2690,6 +3267,26 @@
         ],
         "title": "Register"
       },
+      "Resend": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Resend"
+      },
       "Reset": {
         "properties": {
           "token": {
@@ -2743,6 +3340,31 @@
         ],
         "title": "Result"
       },
+      "Run": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "machine": {
+            "type": "string",
+            "title": "Machine"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "machine",
+          "expires_at"
+        ],
+        "title": "Run"
+      },
       "Section": {
         "properties": {
           "heading": {
@@ -2762,6 +3384,29 @@
           "text"
         ],
         "title": "Section"
+      },
+      "Start": {
+        "properties": {
+          "machine": {
+            "type": "string",
+            "enum": [
+              "atlas",
+              "relay"
+            ],
+            "title": "Machine"
+          },
+          "accept_policy": {
+            "type": "boolean",
+            "title": "Accept Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "machine",
+          "accept_policy"
+        ],
+        "title": "Start"
       },
       "State": {
         "properties": {
@@ -2815,6 +3460,22 @@
         "additionalProperties": false,
         "type": "object",
         "title": "State"
+      },
+      "Submission": {
+        "properties": {
+          "flag": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Flag"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "flag"
+        ],
+        "title": "Submission"
       },
       "Submit": {
         "properties": {

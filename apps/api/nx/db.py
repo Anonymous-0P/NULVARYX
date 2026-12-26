@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     database_url: SecretStr
     public_origin: str = "http://localhost:3000"
     app_env: Literal["development", "testing", "production"] = "development"
+    auth_provider: Literal["local", "firebase"] = "local"
+    firebase_web_api_key: SecretStr = SecretStr("")
+    firebase_api_key: SecretStr = SecretStr("")
+    local_machines: bool = True
     mailbox_dir: Path = ROOT / ".local/mail"
     smtp_host: str = ""
     smtp_port: int = 587
@@ -25,6 +29,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_deployment(self):
+        if self.auth_provider == "firebase" and not self.firebase_api_key.get_secret_value():
+            raise ValueError("Firebase requires FIREBASE_API_KEY")
         url = urlsplit(self.public_origin)
         if (
             url.scheme not in {"http", "https"}

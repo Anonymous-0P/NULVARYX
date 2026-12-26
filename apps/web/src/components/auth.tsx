@@ -20,6 +20,7 @@ import {
   errorText,
 } from "@/lib/api";
 import { Button, Problem, Loading } from "@shared/ui/primitives";
+import { GoogleButton, googleToken } from "./google";
 import { Mark } from "./brand";
 
 const labels = {
@@ -81,10 +82,22 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
   const router = useRouter();
   const params = useSearchParams();
   const path = params.get("path");
-  const suffix = path ? "?path=" + encodeURIComponent(path) : "";
+  const toLabs = params.get("next") === "labs";
+  const suffix = toLabs
+    ? "?next=labs"
+    : path
+      ? "?path=" + encodeURIComponent(path)
+      : "";
   const registering = mode === "register";
   const login = mode === "login";
   const hasToken = mode === "verify" || mode === "reset";
+  function signedIn(user: Person) {
+    query.removeQueries({ predicate: (q) => q.queryKey[0] !== "users/me" });
+    query.setQueryData(["users/me", ""], user);
+    router.replace(
+      toLabs ? "/labs" : user.path_id ? "/dashboard" : "/onboarding" + suffix,
+    );
+  }
   async function handle(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setPending(true);
@@ -102,9 +115,7 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
     try {
       if (registering || login) {
         const user = await api<Person>("auth/" + mode, "POST", body);
-        query.removeQueries({ predicate: (q) => q.queryKey[0] !== "users/me" });
-        query.setQueryData(["users/me", ""], user);
-        router.replace(user.path_id ? "/dashboard" : "/onboarding" + suffix);
+        signedIn(user);
       } else {
         const result = await api("auth/" + mode, "POST", body);
         if (hasToken) history.replaceState(null, "", location.pathname);
@@ -142,6 +153,25 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
             <h1>{title}</h1>
             <p>{subtitle}</p>
             <form className="stack" onSubmit={handle}>
+              {(login || registering) && (
+                <GoogleButton
+                  busy={pending}
+                  onSelect={async (config) => {
+                    setPending(true);
+                    setError("");
+                    try {
+                      const id_token = await googleToken(config);
+                      signedIn(
+                        await api<Person>("auth/google", "POST", { id_token }),
+                      );
+                    } catch (error) {
+                      setError(errorText(error));
+                    } finally {
+                      setPending(false);
+                    }
+                  }}
+                />
+              )}
               {registering && (
                 <label className="field">
                   Name

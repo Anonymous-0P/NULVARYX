@@ -16,7 +16,9 @@ if (!(Test-Path "$bin\pg_ctl.exe")) {
 }
 if (!(Test-Path $data)) {
   if (Test-Path .env) { throw "Found .env for another database. Use it directly or move it before bootstrapping local postgres." }
-  [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) | Set-Content $adminKey -Encoding ascii
+  $key = & .venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+  if ($LASTEXITCODE -or $key -notmatch '^[a-f0-9]{64}$') {throw "Cluster password generation failed"}
+  Set-Content -LiteralPath $adminKey -Value $key -Encoding ascii
   & "$bin\initdb.exe" -D $data --username=nx_cluster --auth=scram-sha-256 --pwfile=$adminKey --encoding=UTF8 --locale=C
   if ($LASTEXITCODE) { throw "Database initialization failed" }
 }

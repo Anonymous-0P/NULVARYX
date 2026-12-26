@@ -232,3 +232,167 @@ def test_all_graded_modules():
         assert result["score"] == result["total"] >= 2 and result["awarded"] == 100
     state = client.get("progress").json()
     assert state["xp"] == 1100 and len(state["records"]) == 11
+
+
+def test_firebase_account_lifecycle(monkeypatch):
+    from nx import firebase
+    from nx.db import settings
+
+    monkeypatch.setattr(settings(), "auth_provider", "firebase")
+    email = uuid4().hex + "@example.org"
+    credentials = {"email": email, "password": pword}
+    record = {"email": email, "localId": "uid-test", "passwordUpdatedAt": 1000.0}
+    events = []
+
+    def provider(action, **body):
+        events.append(body.get("requestType", action))
+        if action in ("signUp", "signInWithPassword"):
+            assert body == {**credentials, "returnSecureToken": True}
+            return {"localId": record["localId"], "idToken": "private-token"}
+        if action == "lookup":
+            assert body["idToken"] == "private-token"
+            return {"users": [record.copy()]}
+        if action == "sendOobCode":
+            return {}
+        assert action == "delete" and body["idToken"] == "private-token"
+        return {}
+
+    monkeypatch.setattr(firebase, "call", provider)
+    client = browser()
+    signup = client.post("auth/register", json={**credentials, "name": "Student"})
+    assert signup.status_code == 201 and signup.json()["firebase"]
+    assert "private-token" not in signup.text and events[-1] == "VERIFY_EMAIL"
+    assert client.post("auth/resend", json={}).status_code == 403
+    assert client.post("auth/resend", json={"password": pword}).status_code == 200
+    assert client.post("auth/forgot", json={"email": email}).status_code == 200
+    assert events[-1] == "PASSWORD_RESET"
+    assert (
+        client.post("auth/reset", json={"token": "a" * 43, "password": pword}).status_code == 400
+    )
+    record.update(emailVerified=True, passwordUpdatedAt=2000)
+    other = browser()
+    login = other.post("auth/login", json=credentials)
+    assert login.json()["verified"] and login.json()["id"] == signup.json()["id"]
+    assert client.get("users/me").json() is None
+    record["localId"] = "different-uid"
+    assert client.post("auth/login", json=credentials).status_code == 401
+    assert other.request("DELETE", "users/me", json={"password": pword}).status_code == 403
+    assert "delete" not in events
+    record["localId"] = "uid-test"
+    with SessionLocal.begin() as db:
+        user = db.get(User, login.json()["id"])
+        assert user.password_hash is None
+        user.disabled = True
+    assert client.post("auth/login", json=credentials).status_code == 401
+    with SessionLocal.begin() as db:
+        db.get(User, login.json()["id"]).disabled = False
+    assert other.request("DELETE", "users/me", json={"password": pword}).status_code == 200
+    assert events[-1] == "delete"
+    assert other.get("users/me").json() is None
+
+
+def test_firebase_never_links_local_account_or_falls_back(monkeypatch):
+    from nx import firebase
+    from nx.db import settings
+
+    client, user = account()
+    assert client.post("auth/resend", json={}).status_code == 200
+    monkeypatch.setattr(settings(), "auth_provider", "firebase")
+    assert client.get("users/me").json() is None
+    credentials = {"email": user["email"], "password": pword}
+    monkeypatch.setattr(
+        firebase,
+        "authenticate",
+        lambda *a, **kw: firebase.Identity("firebase-other", "token", True, 1000),
+    )
+    assert client.post("auth/login", json=credentials).status_code == 401
+    assert client.post("auth/register", json={**credentials, "name": "Other"}).status_code == 409
+
+
+def test_firebase_outage_redacts_credentials(monkeypatch):
+    from nx import firebase
+    from nx.db import settings
+
+    monkeypatch.setattr(settings(), "auth_provider", "firebase")
+
+    def disconnected(*args, **kwargs):
+        raise OSError("private details")
+
+    monkeypatch.setattr(firebase.HTTPSConnection, "request", disconnected)
+    response = browser().post(
+        "auth/login", json={"email": "student@example.org", "password": pword}
+    )
+    assert response.status_code == 503
+    assert "private" not in response.text and pword not in response.text
+
+
+def test_google_sign_in_and_denials(monkeypatch):
+    import json
+    from base64 import urlsafe_b64encode
+    from time import time
+
+    from nx import firebase
+    from nx.db import settings
+    from pydantic import SecretStr
+
+    client = browser()
+    email = uuid4().hex + "@example.org"
+    record = {
+        "email": email,
+        "localId": "google-student",
+        "emailVerified": True,
+        "displayName": "Google Student",
+    }
+    deleted = []
+
+    def provider(action, **body):
+        if action == "lookup":
+            return {"users": [record.copy()]}
+        assert action == "delete"
+        deleted.append(True)
+        return {}
+
+    def proof(**changes):
+        claims = {
+            "sub": record["localId"],
+            "email": email,
+            "email_verified": True,
+            "aud": "nulvaryx-c07fb",
+            "iss": "https://securetoken.google.com/nulvaryx-c07fb",
+            "firebase": {"sign_in_provider": "google.com"},
+            "auth_time": int(time()),
+            **changes,
+        }
+        payload = urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+        return {"id_token": f"header.{payload}.{uuid4().hex}"}
+
+    assert client.get("auth/google/config").json() is None
+    assert client.post("auth/google", json=proof()).status_code == 403
+    monkeypatch.setattr(settings(), "auth_provider", "firebase")
+    monkeypatch.setattr(settings(), "firebase_web_api_key", SecretStr("public-test-key"))
+    monkeypatch.setattr(firebase, "call", provider)
+    assert client.get("auth/google/config").json()["apiKey"] == "public-test-key"
+    for invalid in [
+        proof(sub="wrong"),
+        proof(aud="other-project"),
+        proof(email_verified=False),
+        proof(auth_time=int(time()) - 601),
+        proof(firebase={"sign_in_provider": "password"}),
+    ]:
+        assert client.post("auth/google", json=invalid).status_code == 401
+        assert client.get("users/me").json() is None
+    body = proof()
+    result = client.post("auth/google", json=body)
+    assert result.status_code == 200 and result.json()["verified"]
+    assert result.json()["name"] == "Google Student" and not result.json()["admin"]
+    assert "HttpOnly" in result.headers["set-cookie"] and body["id_token"] not in result.text
+    assert browser().post("auth/google", json=body).status_code == 401
+    assert client.request("DELETE", "users/me", json=body).status_code == 401
+    record["localId"] = "other-google"
+    assert browser().post("auth/google", json=proof()).status_code == 401
+    assert client.request("DELETE", "users/me", json=proof()).status_code == 403
+    assert not deleted
+    record["localId"] = "google-student"
+    assert client.post("auth/google", json=proof()).json()["id"] == result.json()["id"]
+    assert client.request("DELETE", "users/me", json=proof()).status_code == 200
+    assert deleted == [True]

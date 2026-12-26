@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { origin } from "./tests/e2e/target";
 export default defineConfig({
   testDir: "tests/e2e",
   workers: 1,
@@ -6,7 +7,7 @@ export default defineConfig({
   expect: { timeout: 12000 },
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: origin,
     browserName: "chromium",
     ...(process.platform === "win32" ? { channel: "msedge" } : {}),
     viewport: { width: 1366, height: 920 },

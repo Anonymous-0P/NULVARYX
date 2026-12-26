@@ -6,6 +6,7 @@ export interface Person {
   name: string;
   path_id: string | null;
   verified: boolean;
+  firebase: boolean;
   admin: boolean;
 }
 export interface Summary {
@@ -58,6 +59,7 @@ export interface Profile {
 }
 export interface Progress {
   profile: Profile | null;
+  machine_solves: { machine: string; objective: number; created_at: string }[];
   records: {
     lesson_id: string;
     completed_at: string | null;

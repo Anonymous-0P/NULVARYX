@@ -148,6 +148,9 @@ main {
   background: var(--panel);
   z-index: 100;
 }
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
 .skip:focus {
   top: 16px;
 }

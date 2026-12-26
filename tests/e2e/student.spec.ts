@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { headers } from "./target";
 
 test("register, choose a path, learn, persist progress and sign in again", async ({
   page,
@@ -94,7 +95,7 @@ test("register, choose a path, learn, persist progress and sign in again", async
   await expect(page.getByText("1 of 5 modules complete")).toBeVisible();
   await expect(page.getByText("100 XP", { exact: true })).toBeVisible();
   const deleted = await page.request.delete("/api/v1/users/me", {
-    headers: { Origin: "http://localhost:3000", "X-Nulvaryx": "1" },
+    headers,
     data: { password },
   });
   expect(deleted.ok()).toBeTruthy();

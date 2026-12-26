@@ -132,9 +132,16 @@ class ProfileData(Preferences):
     path_id: str
 
 
+class MachineCredit(ORM):
+    machine: str
+    objective: int
+    created_at: datetime
+
+
 class Dashboard(BaseModel):
     profile: ProfileData | None
     records: list[Record]
+    machine_solves: list[MachineCredit]
     bookmarks: list[str]
     notes: dict[str, str]
     week: list[Day]

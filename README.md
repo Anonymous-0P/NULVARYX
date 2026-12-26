@@ -2,7 +2,7 @@
 
 **From Zero. Beyond Limits.**
 
-A working local Academy with a Next.js App Router interface, FastAPI and PostgreSQL. This repository delivers the first student journey and the first interactive networking lesson. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the release boundary and test record.
+A local Academy with a Next.js App Router interface, FastAPI, native PostgreSQL and two browser-based Linux labs. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the release boundary and test record.
 
 ## Open the app
 
@@ -11,12 +11,12 @@ Use [http://localhost:3000](http://localhost:3000) for the UI. Use this exact ho
 1. Choose **Get started**. Enter an email, a name and a unique password of 12–128 characters.
 2. Describe your experience, optionally try the placement check and choose a path. The SOC Analyst path starts with the TCP model. You can also [open the full TCP lesson](http://localhost:3000/learn/tcp-handshake) directly.
 3. Change both starting numbers under **Adjust parameters**. Inspect a segment, bookmark the lesson, write a note and wait for **Saved**. Pass the check to earn 100 XP once. Return to the dashboard and switch paths to see shared credit.
-4. In local development, verification and recovery messages are private text files in `.local/mail`. Open the newest matching link in the browser. Students can learn immediately. Administrator privileges require a verified account.
+4. With local authentication, verification and recovery messages are private text files in `.local/mail`. With Firebase, use the email from the provider. Administrator privileges require a verified account.
 5. Open the account menu to review devices, export a learning summary or delete the account. Use **Ctrl/Cmd + K** for search.
 
 ## Windows startup
 
-Use Windows x64, PowerShell 7, Node.js 24 with npm, Python 3.14 and free loopback ports 3000, 8000 and 55432. Run commands from the repository root. The initial setup downloads packages. No AI model, Docker daemon, hypervisor or paid service is needed.
+Use Windows x64, Windows PowerShell 5.1 or PowerShell 7, Node.js 24 with npm, Python 3.14 and free loopback ports 3000, 8000 and 55432. Run commands from the repository root. The initial setup downloads packages. No AI model, Docker daemon, hypervisor or paid service is needed.
 
 ```powershell
 .\scripts\dev.ps1
@@ -28,18 +28,13 @@ If the application is already running, use it directly. To stop the detached pre
 
 The project-local database is separate from any system PostgreSQL installation. The bootstrap creates random credentials in ignored files. Keep `.env`, `.local` and the private API source out of publicly served directories. To use an existing database, configure `.env` from [the example](.env.example) and follow [the manual startup procedure](docs/deployment/runbook.md).
 
-## Compose startup
+## Find and submit flags
 
-With Docker Compose and Python available, run these commands instead of the native Windows launcher. Compose uses separate credentials, database and mailbox volumes.
+Open [Labs](http://localhost:3000/labs), sign in, accept the use policy and start **Atlas** for file discovery or **Relay** for log analysis. Wait for **Running**, then enter `cat README` in the Linux console. Each machine has two objectives and hints. Select a flag in the output or paste the full `NX{…}` value into the form, then choose **Submit flag**. Check the clues carefully. Some records belong to other jobs or reports.
 
-```sh
-python scripts/compose_env.py
-docker compose --env-file .local/compose.env up --build -d
-docker compose --env-file .local/compose.env ps
-docker compose --env-file .local/compose.env exec api ls -t /app/mail
-```
+One session lasts 20 minutes. Rebooting or returning to Labs restores the starting files for the same session. Stop the machine to switch labs or get fresh flags. Solved objectives stay on your account and are scored separately from lesson XP.
 
-Read a local test message with `docker compose --env-file .local/compose.env exec api cat /app/mail/FILENAME`. Use `docker compose --env-file .local/compose.env down` to stop while keeping the volumes. The Compose schema has been checked locally. Container startup and scans need a Docker runner.
+The first dev start or build downloads the pinned guest image and firmware. Later runs reuse verified copies. Each VM runs Linux in a dedicated browser worker with 128 MiB of guest RAM and no network adapter. The browser needs WebAssembly and Web Crypto. The API grades submissions and never receives your shell commands. See the [local operations guide](docs/deployment/runbook.md#browser-machines) for recovery.
 
 ## Operator access
 
@@ -85,4 +80,4 @@ Run the browser and read checks with the services up. Stop a running optimized N
 | Education | [Curriculum and publishing](docs/curriculum/publishing.md), [private catalog](content/courses/catalog.json) |
 | Operations | [Deployment, backups and troubleshooting](docs/deployment/runbook.md), [threat model](docs/security/threat-model.md), [licenses](docs/architecture/licenses.md) |
 
-This pilot has no terminal, hypervisor bridge or live lab provider. The diagrams and fictional exercises do not create network traffic to training targets. Do not expose the local setup to the public internet.
+Keep this pilot local. Hosted targets, remote shells and multi-machine networks remain disabled.

@@ -1,0 +1,321 @@
+.labs {
+  max-width: 1120px;
+}
+.lab-heading {
+  max-width: 690px;
+}
+.lab-heading h1,
+.session-header h1 {
+  margin: 12px 0;
+  letter-spacing: -0.05em;
+}
+.lab-heading > p {
+  font-size: 18px;
+  max-width: 580px;
+}
+.lab-specs,
+.lab-specs span,
+.guided-labs > div,
+.machine-launch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lab-specs,
+.guided-labs > div {
+  gap: 10px 26px;
+  margin-top: 20px;
+}
+.lab-specs span {
+  font-size: 14px;
+  color: var(--body);
+  gap: 8px;
+}
+.lab-specs svg,
+.lab-brief li svg:not(.success) {
+  color: var(--brand);
+}
+.lab-access {
+  margin: 28px 0 20px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 14px;
+}
+.lab-access input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--button);
+}
+.lab-access span a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lab-catalog {
+  display: grid;
+  margin-top: 20px;
+  gap: 14px;
+}
+.machine-card {
+  display: grid;
+  grid-template-columns: 106px 1fr auto;
+  gap: 28px;
+  align-items: center;
+  padding: 24px;
+  --tint: var(--brand);
+}
+.machine-card.relay {
+  --tint: var(--success);
+}
+.machine-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: var(--tint);
+  border-radius: 12px;
+  --grid: color-mix(in srgb, var(--tint) 10%, transparent);
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) center / 16px 16px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) center / 16px 16px,
+    radial-gradient(var(--grid), transparent 85%),
+    var(--bg);
+  border: 1px solid var(--grid);
+}
+.machine-icon::before,
+.machine-icon::after {
+  position: absolute;
+  content: "";
+  width: 11%;
+  height: 11%;
+  opacity: 0.65;
+}
+.machine-icon::before {
+  top: 10%;
+  left: 10%;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.machine-icon::after {
+  right: 10%;
+  bottom: 10%;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+}
+.machine-card .mono:first-child {
+  color: var(--tint);
+}
+.machine-card h2 {
+  font-size: 26px;
+  margin-block: 6px;
+}
+.machine-card p {
+  max-width: 550px;
+}
+.machine-launch {
+  gap: 12px;
+  flex-direction: column;
+}
+.machine-launch button {
+  min-width: 134px;
+}
+.lab-boundary {
+  margin-top: 20px;
+}
+.lab-boundary svg {
+  flex-shrink: 0;
+}
+.guided-labs {
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  margin-top: 46px;
+}
+.guided-labs h2,
+.lab-brief h2 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+.session-header {
+  margin-bottom: 22px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.session-header h1 {
+  margin-bottom: 0;
+  font-size: clamp(36px, 4vw, 48px);
+}
+.lab-timer {
+  font: 15px var(--mono);
+  color: var(--body);
+  min-width: 90px;
+}
+.lab-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(330px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.console-panel,
+.lab-brief {
+  min-width: 0;
+}
+.console-title,
+.console-foot {
+  padding: 16px 20px;
+}
+.console-title h2 {
+  font-size: 17px;
+  font-weight: 530;
+}
+.console-title span {
+  font-size: 13px;
+}
+.console-surface {
+  --text: #f5f7fa;
+  --sub: #adb5c5;
+  --strong: #41485d;
+  --red: #ffa5a5;
+  color-scheme: dark;
+  color: var(--text);
+  background: #080a10;
+  padding: 20px;
+  border-block: 1px solid #252a34;
+}
+.console-surface pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  height: clamp(260px, 35vh, 420px);
+  overflow-y: auto;
+  font: 14px/1.75 var(--mono);
+  scrollbar-color: #41485d transparent;
+  tab-size: 4;
+}
+.console-surface form {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  padding: 6px 6px 6px 14px;
+  gap: 10px;
+  border: 1px solid var(--strong);
+  border-radius: 10px;
+  background: #141820;
+  font: 15px var(--mono);
+}
+.console-surface form:focus-within {
+  border-color: #a5b4fc;
+}
+.console-surface form span {
+  color: #60e2b0;
+}
+.console-surface input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  padding-block: 6px;
+}
+.console-surface input::placeholder {
+  color: var(--sub);
+}
+.console-surface button {
+  font-family: var(--font);
+}
+.console-surface .terminal-flag {
+  font: inherit;
+  color: #7ceec6;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.console-surface .terminal-flag:hover {
+  color: white;
+}
+.lab-brief {
+  padding: 24px;
+}
+.lab-brief li {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.lab-brief li span {
+  margin-left: auto;
+  font-size: 13px;
+}
+.lab-brief details {
+  margin: 4px 0 0 26px;
+  font-size: 14px;
+}
+.lab-brief summary {
+  color: var(--brand);
+  display: list-item;
+  width: fit-content;
+  padding-block: 5px;
+}
+.lab-brief form,
+.lab-brief .notice {
+  margin-top: 20px;
+}
+.lab-brief form {
+  display: grid;
+  gap: 14px;
+}
+.lab-brief input {
+  font-family: var(--mono);
+}
+@media (max-width: 920px) {
+  .lab-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .machine-card {
+    grid-template-columns: 78px 1fr auto;
+    gap: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .machine-card {
+    grid-template-columns: 60px 1fr;
+    align-items: start;
+    padding: 18px;
+    gap: 16px;
+  }
+  .machine-card p {
+    margin: 16px 0 0 -76px;
+  }
+  .machine-card h2 {
+    margin-bottom: 0;
+  }
+  .lab-access.split {
+    flex-wrap: wrap;
+  }
+  .machine-launch {
+    grid-column: 1/-1;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .console-surface,
+  .console-foot,
+  .console-title,
+  .lab-brief {
+    padding: 14px;
+  }
+  .console-surface pre {
+    height: 240px;
+    font-size: 13px;
+  }
+  .console-surface form {
+    padding-left: 9px;
+    gap: 6px;
+  }
+  .console-surface input {
+    font-size: 16px;
+  }
+  .console-surface button svg {
+    display: none;
+  }
+  .console-foot {
+    flex-wrap: wrap;
+  }
+}

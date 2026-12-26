@@ -27,6 +27,8 @@ os.environ.update(
     ),
     MAILBOX_DIR=spool.name,
     APP_ENV="testing",
+    AUTH_PROVIDER="local",
+    LOCAL_MACHINES="true",
     SMTP_HOST="",
     PUBLIC_ORIGIN="http://localhost:3000",
 )

@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from .machines import credits
 from .models import (
     Answer,
     Attempt,
@@ -237,6 +238,7 @@ def dashboard(db: DB, user: Me) -> Dashboard:
         for d in (today - timedelta(days=i) for i in range(6, -1, -1))
     ]
     return Dashboard(
+        machine_solves=credits(db, user.id),
         profile=ProfileData.model_validate(profile) if profile else None,
         records=records,
         notes=notes,

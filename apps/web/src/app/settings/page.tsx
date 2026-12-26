@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, Check, MonitorSmartphone, Trash2, Mail } from "lucide-react";
+import { GoogleButton, googleToken } from "@/components/google";
 import { Protected, PasswordField } from "@/components/auth";
 import { Button, Problem, Loading } from "@shared/ui/primitives";
 import { api, errorText, useData, type Person, type Progress } from "@/lib/api";
@@ -38,12 +39,13 @@ function Account({ user, data }: { user: Person; data: Progress }) {
   function remove(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.currentTarget));
-    perform(async () => {
-      await api("users/me", "DELETE", body);
-      cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "users/me" });
-      cache.setQueryData(["users/me", ""], null);
-      router.replace("/");
-    });
+    perform(() => erase(body));
+  }
+  async function erase(body: unknown) {
+    await api("users/me", "DELETE", body);
+    cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "users/me" });
+    cache.setQueryData(["users/me", ""], null);
+    router.replace("/");
   }
   function exportData() {
     const url = URL.createObjectURL(
@@ -75,6 +77,30 @@ function Account({ user, data }: { user: Person; data: Progress }) {
               <Check size={16} />
               Verified
             </span>
+          ) : user.firebase ? (
+            <form
+              className="stack"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const body = Object.fromEntries(new FormData(form));
+                form.reset();
+                perform(async () => {
+                  setMessage((await api("auth/resend", "POST", body)).message);
+                  await cache.invalidateQueries({ queryKey: ["users/me"] });
+                });
+              }}
+            >
+              <PasswordField current />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="small"
+                disabled={busy}
+              >
+                Resend verification
+              </Button>
+            </form>
           ) : (
             <Button
               variant="secondary"
@@ -92,8 +118,9 @@ function Account({ user, data }: { user: Person; data: Progress }) {
         </div>
         {!user.verified && (
           <p className="fine">
-            In local development, open the newest verification message in the
-            private mail folder on the server.
+            {user.firebase
+              ? "Open the verification email, then sign in again. Enter your password above to request another email."
+              : "Open the latest verification message in your inbox. In local development, check the private mail folder on the server."}
           </p>
         )}
       </section>
@@ -175,6 +202,22 @@ function Account({ user, data }: { user: Person; data: Progress }) {
               This removes your account, sessions and private learning records.
               This action cannot be undone.
             </p>
+            {user.firebase && (
+              <GoogleButton
+                deleting
+                busy={busy}
+                onSelect={(config) =>
+                  perform(async () =>
+                    erase({ id_token: await googleToken(config) }),
+                  )
+                }
+              />
+            )}
+            {user.firebase && (
+              <p className="fine">
+                If you use email and password, confirm below instead.
+              </p>
+            )}
             <PasswordField current />
             {error && <Problem text={error} />}
             <div className="actions">

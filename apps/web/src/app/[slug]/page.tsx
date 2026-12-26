@@ -42,7 +42,7 @@ const pages: Record<string, PageContent> = {
       ],
       [
         "Labs, Range and Arena",
-        "Hosted machines, enterprise simulations and competitive events need dedicated infrastructure and security testing. They are unavailable in this installation.",
+        "Labs runs Linux machines in your browser for flag practice. Hosted ranges and competitive events are unavailable.",
         "See available practice",
         "/labs",
       ],
@@ -51,38 +51,6 @@ const pages: Record<string, PageContent> = {
         "Institutional management, community forums, AI tutoring and certificates are planned services. Current progress records reflect knowledge checks only.",
         "Read the guide",
         "/docs",
-      ],
-    ],
-  },
-  labs: {
-    category: "NULVARYX Labs",
-    title: "Practice catalog",
-    summary:
-      "Live machines are offline. The following exercises use an educational model or fictional data and work entirely inside the lesson.",
-    sections: [
-      [
-        "Network traffic · Beginner",
-        "Trace a TCP connection from the opening SYN to the final ACK and calculate the expected sequence numbers.",
-        "Start packet exercise",
-        "/learn/tcp-handshake",
-      ],
-      [
-        "Log analysis · Beginner",
-        "Normalize timestamps across two devices and reconstruct a sign-in sequence.",
-        "Investigate synthetic logs",
-        "/learn/log-review",
-      ],
-      [
-        "Access review · Beginner",
-        "Map a decision about file access to the system that has authority to make it.",
-        "Draw a trust boundary",
-        "/learn/boundaries",
-      ],
-      [
-        "Machine availability",
-        "A dedicated execution host, verified images, per-session isolation and tested network restrictions must be configured before machine sessions can be enabled.",
-        "Read acceptable use",
-        "/acceptable-use",
       ],
     ],
   },
@@ -100,7 +68,7 @@ const pages: Record<string, PageContent> = {
       ],
       [
         "Network boundaries",
-        "Future range sessions require isolated infrastructure, deny-by-default egress, resource quotas and automatic teardown. This installation provisions no machines.",
+        "Range sessions require dedicated infrastructure and tested isolation. The browser machines in Labs operate individually without network access.",
         "Review lab availability",
         "/labs",
       ],
@@ -263,7 +231,7 @@ const pages: Record<string, PageContent> = {
     sections: [
       [
         "Account and learning records",
-        "We store your name, email, password hash, browser session details, goals, study preferences, notes, bookmarks, quiz responses and progress. They support sign-in, recovery, personalization and progress tracking.",
+        "We store your name, email, account details, browser sessions, goals, study preferences, notes, bookmarks, quiz responses and progress. Labs records temporary machine assignments, flag credit and activity events. Terminal commands stay in your browser.",
       ],
       [
         "Cookies and service providers",
@@ -321,7 +289,7 @@ const pages: Record<string, PageContent> = {
       ],
       [
         "Machine access",
-        "No live machines are offered here. Any future session requires explicit policy acceptance, authorized targets, isolation and a defined end time.",
+        "Use only your assigned browser VM and the supplied fictional exercise files. Keep personal data and credentials out of the console. Sessions last 20 minutes. Stop the machine when you finish. This permission does not extend to the website, host, other users or networks.",
       ],
     ],
   },
@@ -384,7 +352,7 @@ export default async function Page({ params }: Props) {
               aria-current={key === slug ? "page" : undefined}
               href={"/" + key}
             >
-              {pages[key].title}
+              {key === "labs" ? "Linux machines" : pages[key].title}
             </Link>
           ))}
         </nav>

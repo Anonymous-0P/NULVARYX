@@ -1,12 +1,13 @@
 # NULVARYX architecture
 
-D:\NULVARYX was an empty directory with no existing dependency manifests or history. The repository root is the monorepo. Node 24, npm, Python 3.14, Git and Edge are available on the development machine. Docker and PostgreSQL were absent from PATH at intake.
+The repository root is the monorepo. The development stack runs natively on Windows with Node 24, npm, Python 3.14 and a workspace-owned PostgreSQL 17 cluster.
 
 ## First release boundary
 
 ```mermaid
 flowchart LR
   B[Browser] -->|one origin| W[Next.js App Router]
+  B -->|local serial I/O| L[Dedicated worker with a Linux guest]
   W -->|/api/v1| A[FastAPI]
   A -->|SQLAlchemy 2| D[(PostgreSQL)]
   A -->|local development only| M[Private mail spool]
@@ -19,6 +20,10 @@ flowchart LR
 * Ship the simulation as a pure state machine with a React renderer. It has no sockets or address input. Course data includes only published material. Assessment keys stay in the API database and private source tree, outside the web build context.
 * Use durable PostgreSQL for local and hosted use. Migrate explicitly. Run publishing as a separate, repeatable transaction. Keep all execution and storage local by default. Use an optional SMTP transport for email. A private local mailbox avoids third-party credentials.
 * Defer caches and job brokers until there is an asynchronous workload. Keep inactive products out of executable code and explain availability at the point of use. Add shared packages and services as they gain a real consumer. No VM, container socket, paid API, AI model or cloud account is required to learn.
+
+## Browser machines
+
+The browser verifies a pinned kernel, firmware and emulator binary before transferring them and a per-run [initramfs](https://docs.kernel.org/driver-api/early-userspace/buffer-format.html) to a dedicated worker. [v86](https://github.com/copy/v86) boots Linux there. The guest creates original fictional evidence and computes receipts from per-assignment record IDs. The API independently grades flags, stores credit and receives no terminal commands. The supplied environment has no host mounts or network relay. A prompt on the guest serial port signals readiness. This local practice path makes no claims about hosted isolation or tamper-resistant grading.
 
 ## Subsequent trust domains
 

@@ -40,7 +40,9 @@ class User(Base):
     id: Mapped[Id]
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(60))
-    password_hash: Mapped[str]
+    password_hash: Mapped[str | None]
+    firebase_uid: Mapped[str | None] = mapped_column(String(128), unique=True)
+    firebase_password_time: Mapped[int | None] = mapped_column(BigInteger)
     verified: Mapped[bool] = mapped_column(default=False)
     disabled: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[Created]
@@ -270,3 +272,22 @@ class Bookmark(Base):
     user_id: Mapped[UserKey]
     lesson_id: Mapped[LessonKey]
     created_at: Mapped[Created]
+
+
+class MachineRun(Base):
+    __tablename__ = "machine_runs"
+    user_id: Mapped[UserKey]
+    id: Mapped[str] = mapped_column(String(32), default=uid, unique=True)
+    machine: Mapped[str] = mapped_column(String(32))
+    seed: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[Time] = mapped_column(index=True)
+    created_at: Mapped[Created]
+
+
+class MachineSolve(Base):
+    __tablename__ = "machine_solves"
+    user_id: Mapped[UserKey]
+    machine: Mapped[str] = mapped_column(String(32), primary_key=True)
+    objective: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[Created]
+    __table_args__ = (CheckConstraint("objective IN (1, 2)"),)

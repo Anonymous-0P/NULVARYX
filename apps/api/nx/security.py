@@ -38,6 +38,7 @@ class Person(BaseModel):
     name: str
     email: EmailStr
     verified: bool
+    firebase: bool
     admin: bool
     path_id: str | None
 
@@ -105,12 +106,14 @@ def person(db: Session, u: User) -> Person:
         name=u.name,
         email=u.email,
         verified=u.verified,
+        firebase=u.firebase_uid is not None,
         admin=permission(db, u.id, "platform.manage"),
         path_id=profile.path_id if profile else None,
     )
 
 
 def open_session(db: Session, request: Request, response: Response, user: User):
+    ttl = 3600 if user.firebase_uid else TTL
     token = token_urlsafe(32)
     old = request.cookies.get(COOKIE)
     if old:
@@ -120,11 +123,11 @@ def open_session(db: Session, request: Request, response: Response, user: User):
             user_id=user.id,
             token_hash=digest(token),
             device=request.headers.get("user-agent", "Unknown browser")[:240],
-            expires_at=now() + timedelta(seconds=TTL),
+            expires_at=now() + timedelta(seconds=ttl),
         )
     )
     response.set_cookie(
-        COOKIE, token, max_age=TTL, httponly=True, secure=SECURE, samesite="lax", path="/"
+        COOKIE, token, max_age=ttl, httponly=True, secure=SECURE, samesite="lax", path="/"
     )
 
 
@@ -142,6 +145,9 @@ def optional_user(db: DB, token: Annotated[str | None, Depends(auth_cookie)]) ->
             LoginSession.token_hash == digest(token),
             LoginSession.expires_at > now(),
             User.disabled.is_(False),
+            User.firebase_uid.is_not(None)
+            if settings().auth_provider == "firebase"
+            else User.firebase_uid.is_(None),
         )
     )
 

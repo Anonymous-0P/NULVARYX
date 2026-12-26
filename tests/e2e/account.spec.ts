@@ -5,11 +5,11 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 
-const headers = { Origin: "http://localhost:3000", "X-Nulvaryx": "1" };
+import { headers, origin } from "./target";
 const emailFor = (role: string) =>
   "local-" + role + "-" + randomUUID() + "@example.org";
 const pw = () => randomUUID() + "-test";
-const mailbox = resolve(".local/mail");
+const mailbox = resolve(process.env.MAILBOX_DIR ?? ".local/mail");
 
 function operator(action: "promote" | "demote", email: string) {
   const python =
@@ -31,9 +31,7 @@ function newMail() {
       .find((body) => body.startsWith("To: " + email + "\n"));
     const link = match
       ?.split("\n")
-      .find((line) =>
-        line.startsWith("http://localhost:3000/" + purpose + "#token="),
-      );
+      .find((line) => line.startsWith(origin + "/" + purpose + "#token="));
     if (!link) throw new Error("No local test message yet");
     return link;
   };
@@ -121,7 +119,7 @@ test("verification, second device, reset, export and account removal", async ({
   await page.getByRole("button", { name: "Delete account" }).click();
   await page.getByPlaceholder("Your password").fill(replacement);
   await page.getByRole("button", { name: "Delete permanently" }).click();
-  await expect(page).toHaveURL(/:3000\/$/);
+  await expect(page).toHaveURL(origin + "/");
   expect((await page.request.get("/api/v1/progress")).status()).toBe(401);
 });
 

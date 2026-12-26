@@ -44,6 +44,8 @@ erDiagram
     VARCHAR email UK
     VARCHAR name
     VARCHAR password_hash
+    VARCHAR firebase_uid UK
+    BIGINT firebase_password_time
     BOOLEAN verified
     BOOLEAN disabled
     DATETIME created_at
@@ -64,6 +66,20 @@ erDiagram
   enrollments {
     VARCHAR user_id PK, FK
     VARCHAR path_id PK, FK
+    DATETIME created_at
+  }
+  machine_runs {
+    VARCHAR user_id PK, FK
+    VARCHAR id UK
+    VARCHAR machine
+    VARCHAR seed
+    DATETIME expires_at
+    DATETIME created_at
+  }
+  machine_solves {
+    VARCHAR user_id PK, FK
+    VARCHAR machine PK
+    INTEGER objective PK
     DATETIME created_at
   }
   modules {
@@ -177,6 +193,8 @@ erDiagram
   users ||--o{ email_tokens : user_id
   users ||--o{ enrollments : user_id
   learning_paths ||--o{ enrollments : path_id
+  users ||--o| machine_runs : user_id
+  users ||--o{ machine_solves : user_id
   courses ||--o{ modules : course_id
   organizations ||--o{ organization_members : organization_id
   users ||--o{ organization_members : user_id

@@ -274,14 +274,15 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
           <div className="unit panel">
             <h3 className="row">
               <Layers3 />
-              Lab availability
+              Linux machines
             </h3>
             <p>
-              Live machines are offline. You can still practice with the TCP
-              model.
+              {data.machine_solves.length
+                ? data.machine_solves.length + " of 4 flags captured."
+                : "Find flags in a Linux guest and submit them to save your progress."}
             </p>
-            <Link className="text-link" href="/demo">
-              Open Visual <ArrowRight size={15} />
+            <Link className="text-link" href="/labs">
+              Open Labs <ArrowRight size={15} />
             </Link>
           </div>
         </aside>

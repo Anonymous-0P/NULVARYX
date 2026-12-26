@@ -27,6 +27,8 @@ erDiagram
   questions ||--|{ question_options : accepts
   quizzes ||--o{ quiz_attempts : scores
   users ||--o{ quiz_attempts : submits
+  users ||--o| machine_runs : reserves
+  users ||--o{ machine_solves : earns
   quiz_attempts ||--|{ quiz_responses : records
   users ||--o{ lesson_progress : earns
   lessons ||--o{ lesson_progress : tracks
@@ -38,6 +40,10 @@ erDiagram
 ```
 
 Profile → current path is optional before onboarding. Enrollment, lesson progress, bookmarks and notes use unique owner and resource pairs. Completion is monotonic. A passing attempt sets the first completion instant atomically. Points and weekly activity derive from these rows. Session and mail tokens persist only as digests. Index expiry, ownership, catalog order, event timestamps and membership. Deleting a user cascades through private data and detaches audit actor references.
+
+## Browser machine records
+
+Revision 0004 uses the owner as the primary key of `machine_runs` and a unique random ID as its public handle. The private random seed reproduces the same exercise during a timed assignment. Start serializes on the user row and grading and stop lock the owned run. Expiry is indexed for pruning. `machine_solves` has a composite primary key across owner, machine and objective. Conflicting inserts preserve the original credit timestamp. No submitted text or command history is stored. Both tables cascade on account deletion.
 
 ## Planned extensions by aggregate
 

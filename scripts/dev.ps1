@@ -4,12 +4,31 @@ $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 $env:NEXT_TELEMETRY_DISABLED = "1"
 $env:PYTHONPATH = "apps/api"
-if ($PSVersionTable.PSVersion.Major -lt 7) {throw "Run with PowerShell 7 or newer."}
+#Requires -Version 5.1
+# Avoid replacing an active build, republishing data or overwriting its API log
+# when this workspace is already running.
+$ports = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
+  Where-Object { $_.Address.ToString() -in @("0.0.0.0", "127.0.0.1") } |
+  Select-Object -ExpandProperty Port
+if ($ports -contains 3000 -or $ports -contains 8000) {
+  if (!$ProductionBuild -and $ports -contains 3000 -and $ports -contains 8000) {
+    try {
+      $spec = Invoke-RestMethod -Uri "http://localhost:3000/api/v1/openapi.json" -TimeoutSec 5 -MaximumRedirection 0
+      $healthy = (Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/health" -TimeoutSec 3 -MaximumRedirection 0).status -eq "ok"
+      if ($healthy -and $spec.info.title -eq "NULVARYX Academy" -and $spec.paths.'/api/v1/machines/start') {
+        Write-Output "NULVARYX is already running. Open http://localhost:3000/labs or http://localhost:3000"
+        Write-Output "To reload configuration or API changes, restart the existing launcher."
+        return
+      }
+    } catch { Write-Verbose "The existing services did not pass the readiness check." }
+  }
+  throw "Port 3000 or 8000 is occupied. Stop the existing preview before starting another build or API."
+}
 if (!(Test-Path -LiteralPath .venv\Scripts\python.exe)) {
   python -m venv .venv
   if ($LASTEXITCODE) {throw "Python 3.14 is required"}
 }
-if (!(Test-Path -LiteralPath node_modules\next)) {
+if (!(Test-Path -LiteralPath node_modules\next) -or !(Test-Path -LiteralPath node_modules\v86)) {
   npm ci
   if ($LASTEXITCODE) {throw "npm ci failed"}
 }

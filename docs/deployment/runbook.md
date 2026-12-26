@@ -10,12 +10,14 @@ Use a private development machine. The supplied defaults bind the native app, AP
 | TEST_DATABASE_URL | Dedicated loopback DB ending in /nulvaryx_test. Pytest creates and drops one random schema there. |
 | PUBLIC_ORIGIN | Exact browser scheme, host and optional port without trailing slash. Required on writes. |
 | APP_ENV | development, testing or production. Production rejects non-HTTPS origins and missing authenticated mail configuration. |
-| API_INTERNAL_URL | Next server rewrite target at build time. Defaults to http://127.0.0.1:8000 and uses http://api:8000 in Compose. Keep it fixed to the operator-controlled API. |
-| MAILBOX_DIR | Private development spool. Defaults to .local/mail. Compose uses /app/mail. |
+| API_INTERNAL_URL | Next server rewrite target at build time. Defaults to http://127.0.0.1:8000. Keep it fixed to the operator-controlled API. |
+| MAILBOX_DIR | Private local development spool. Defaults to .local/mail. |
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM | Fixed SMTP server, STARTTLS port (587 by default), credentials and sender. Restart after a change. SMTP delivery needs an independent integration test. |
-| POSTGRES_PASSWORD, ACADEMY_PASSWORD | Generated Compose credentials in .local/compose.env. The database initializer creates a separate non-superuser application owner. Never share this file. |
+| LOCAL_MACHINES | Enables browser VM exercises by default in development and testing. Set false and restart the API to deny launch, boot and grading. Production always denies those operations. |
 
 ## Manual startup
+
+The native dev launcher supports Windows PowerShell 5.1 and PowerShell 7. Run `.\scripts\dev.ps1` without a trailing backslash. PostgreSQL, FastAPI and Next run directly on the machine. CI starts the runner's native PostgreSQL service.
 
 Use Node 24, Python 3.14 and PostgreSQL 17. Create a non-superuser owner, a database named nulvaryx and a separate nulvaryx_test. Allow the owner to create objects only in those databases. For a native Windows test cluster use `scripts/postgres.ps1` after installing Python dependencies and let that script create the environment. With your own database, copy .env.example to .env and set DATABASE_URL. Commands below use PowerShell from the root.
 
@@ -32,6 +34,16 @@ $env:PYTHONPATH = "apps/api"
 
 Run `npm run dev` in a second terminal. Alternatively use `npm run build` and `npm start`. Linux uses the same Python commands with `.venv/bin` and `export PYTHONPATH=apps/api`. Visit the web app and confirm [health](http://localhost:3000/api/v1/health), [OpenAPI](http://localhost:3000/api/v1/openapi.json) and [the catalog](http://localhost:3000/academy). A working login requires both the API and the web origin.
 
+## Browser machines
+
+1. Apply migrations and publish the catalog. Revision 0004 creates the machine tables. Publication grants `machines.use` to students. Check `alembic current` and the five paths under `/api/v1/machines` in the API specification after restarting.
+2. `npm run dev` and `npm run build` prepare the browser runtime. Run `node scripts/prepare-machines.mjs --check` from the root for a strict check. Initial setup needs access to npm, raw.githubusercontent.com and i.copy.sh. The preparation script caches the pinned SeaBIOS, Buildroot Linux and v86 artifacts under ignored `apps/web/public/machine-runtime`. Keep that directory free of account data. Review provenance and hashes before any upgrade. Do not bypass a failed digest check.
+3. Open `/labs` at the trusted localhost origin. Accept the policy and start Atlas. Confirm the console reaches the Linux prompt. Run `cat README` and `cat /proc/net/dev` in the guest. Expect only loopback. Submit a flag from the guest, reload, confirm credit, stop and repeat on Relay. A reboot discards changes and preserves the remaining time. A new run has fresh data. Never collect terminal output, boot media, flags or cookies in support logs.
+4. Each account has one active server assignment for 20 minutes. Closing a tab releases local VM memory. Reopening starts a fresh VM from the same assignment until it expires. Stop deletes the active seed. The API rejects expired work immediately and the next launch replaces stale data. Run `python -m nx.cli prune` periodically for unused expired rows. Solved objectives persist until account deletion.
+5. For an incident set `LOCAL_MACHINES=false` and restart the API. Clients check assignments every 15 seconds while running and dispose of the worker on loss of access. Close the tab to stop local execution immediately. The operator cannot recall bytes already delivered to a learner. Before restoring access, wait for outstanding sessions to expire and prune. Leave hosted execution disabled.
+
+For browser verification use a disposable local database schema, `AUTH_PROVIDER=local`, no SMTP server and a private `MAILBOX_DIR`. When another preview occupies the default ports, use the same alternate localhost port in `PUBLIC_ORIGIN` and `E2E_PORT`, set `API_INTERNAL_URL` to your separate loopback API before building and start Next on that port. Use the same database settings and mailbox for the operator CLI and tests. Rebuild with the regular API target after testing.
+
 ## Maintenance and recovery
 
 - With PYTHONPATH set, run `python -m nx.cli prune` from the project environment periodically to remove expired token digests, sessions and rate counters. This is an explicit maintenance command. There is no resident scheduler. Manage private mail files separately and remove expired test messages. Do not log the reset or verification links.
@@ -43,14 +55,14 @@ Run `npm run dev` in a second terminal. Alternatively use `npm run build` and `n
 
 ## Hosted deployment gates
 
-This repository is a local development pilot. The Compose file runs the application with development settings. Do not publish that stack directly.
+This repository is a local development pilot. Do not publish the development stack or redistribute guest binaries without review.
 
 1. Put the web service behind a managed TLS reverse proxy. Preserve the public Origin, enforce an explicit Host list, strict transport security, request-size limits, timeouts and a separate per-client rate policy. Internal PostgreSQL and FastAPI ports must stay private. The current peer limiter sees the Next proxy address and is shared across proxied clients.
 2. Use a secret manager. Rotate credentials before deployment. Split schema owner, publisher, runtime DML and audit reader permissions. Remove operator CLI access from application instances. Require stronger authentication and independent approval for privileged actions. Test email delivery and recovery under failure.
 3. Pin and review image digests and licenses. Build the web service against a fixed internal URL. Run migrations as a single controlled job, publish approved content, verify readiness and gradually shift traffic. Back up before irreversible schema changes.
 4. Require a monitoring plan for failed logins, 429 responses, API errors and latency, DB pool pressure, mail failures, audit anomalies and backup age. Do not record sensitive request bodies, tokens, notes or admin queries. Automated monitoring, delivery retries, active alerting and hosted retention enforcement are outstanding.
 5. Complete manual accessibility review, independent security testing, restore and rollback drills and a reviewed privacy/terms/retention policy. Confirm locale, timezone, study records, operator recovery and incident ownership.
-6. Keep lab and institutional routes absent until their dedicated isolation acceptance. Do not add a Docker socket, host shell, hypervisor secrets, public guest interfaces or unreviewed execution tools to this stack.
+6. Keep hosted labs and institutional access disabled until dedicated isolation acceptance. Do not add a host shell, hypervisor secrets, public guest interfaces or unreviewed execution tools to the application.
 
 ## Troubleshooting
 
@@ -58,8 +70,26 @@ This repository is a local development pilot. The Compose file runs the applicat
 | --- | --- |
 | Public UI loads but lessons fail | Check /api/v1/health through the web origin. Inspect the API log, DB URL, port and `alembic current`. Run the publisher if the catalog is empty. |
 | A form returns 403 | Use the configured PUBLIC_ORIGIN, ensure the proxy forwards Origin and confirm the signed-in role. |
-| No mail in an external mailbox | Local mode writes files. Inspect .local/mail or the private Compose mail volume. Links expire in 30 minutes and a newer request replaces the previous one. |
+| No mail in an external mailbox | Local mode writes files. Inspect .local/mail. Links expire in 30 minutes and a newer request replaces the previous one. |
 | 429 on repeated login | Wait for the indicated Retry-After interval. A shared local proxy has an aggregate limit. |
 | An old account cannot enter the admin area | Verify its email, grant the role through the CLI, then sign in again. |
 | Schema differs from the models | Run migrations from the repository root with the same environment as the API. Check `alembic check`. Avoid creating tables at application startup. |
-| Labs, competition or AI missing | No provider is configured or accepted. The Academy is independent of these services. |
+| Machine fails to boot | Check the local switch, signed-in student role, runtime preparation and browser WebAssembly support. Reboot after correcting a missing file. Keep the worker CSP intact. |
+
+## Firebase email and password
+
+1. In [Firebase Authentication](https://console.firebase.google.com/project/nulvaryx-c07fb/authentication/providers), enable Email/Password. Review the hosted verification and reset templates and set a password policy consistent with the 12-character registration minimum.
+2. Put `AUTH_PROVIDER=firebase` and the web app key as `FIREBASE_API_KEY` in the private root .env or the API environment. Keep the same Firebase project for the lifetime of this database. Never log provider URLs, request bodies or responses. Allow HTTPS to identitytoolkit.googleapis.com. The [Firebase REST API](https://firebase.google.com/docs/reference/rest/auth) handles identity. Email and password use the REST API. Google uses the browser SDK without Analytics.
+3. Stop the previous development stack in its terminal. From the repository root run `.\scripts\dev.ps1` to apply migration 0005 and reload settings. Verify the live OpenAPI Person schema includes firebase. Check login, hosted mail links, settings, revocation and deletion using an approved test identity.
+4. Local profiles stay separate. Resolve conflicting emails through a reviewed migration before switching existing users. For offline fixtures, use `AUTH_PROVIDER=local` explicitly and restart. Never run the account-creating browser suite against a real Firebase project. Keep migration 0005 on rollback if Firebase accounts exist.
+5. App suspensions and device revocation take effect locally. A provider password change revokes old app sessions on the next successful login. External disablement or deletion alone may leave an app session usable for up to one hour. Suspend in the app as well for immediate response. If remote deletion succeeds and the database commit fails, suspend the remaining profile and reconcile before permitting reuse.
+
+## Academy checks
+
+The native CI job scans the root npm lockfile and the Python requirements with Trivy and fails on fixable HIGH or CRITICAL vulnerabilities. npm audit and pip-audit also run. For a failed scan, inspect the target, installed version and fixed version in the Actions log. If container deployment resumes, scan each built image before release to cover base-image packages as well.
+
+## Google sign-in
+
+Enable [Google in Firebase Authentication](https://console.firebase.google.com/project/nulvaryx-c07fb/authentication/providers) for nulvaryx-c07fb and authorize the frontend hostname. The local app uses localhost. Set `FIREBASE_WEB_API_KEY` to this project's public web app key alongside the server settings above. The API exposes this field to the browser. Never use a server credential or service account key there. The popup uses the [Firebase Google provider](https://firebase.google.com/docs/auth/web/google-signin) and in-memory persistence. Restart the API after configuration changes.
+
+Verify that Continue with Google appears on both login and registration. Check that cancellation leaves an anonymous browser signed out. With an approved account, verify onboarding, subsequent login and device revocation. Account deletion requires a separate confirmation using the same identity. Clear the public web key and restart the API to turn off new Google exchanges.

@@ -15,6 +15,7 @@ from .models import (
     Lesson,
     LessonVersion,
     LoginSession,
+    MachineRun,
     Module,
     Option,
     PathModule,
@@ -73,8 +74,10 @@ def publish(db: Session):
     ]:
         db.merge(Role(id=role))
     db.merge(Permission(id="platform.manage"))
+    db.merge(Permission(id="machines.use"))
     db.flush()
     db.merge(RolePermission(role_id="platform-admin", permission_id="platform.manage"))
+    db.merge(RolePermission(role_id="student", permission_id="machines.use"))
     db.execute(update(Lesson).values(published=False))
     seen: set[str] = set()
     for course in catalog["courses"]:
@@ -168,6 +171,7 @@ def main():
         if args.action == "publish":
             publish(db)
         elif args.action == "prune":
+            db.execute(delete(MachineRun).where(MachineRun.expires_at <= now()))
             db.execute(delete(LoginSession).where(LoginSession.expires_at <= now()))
             db.execute(delete(EmailToken).where(EmailToken.expires_at <= now()))
             db.execute(delete(RateLimit).where(RateLimit.expiration <= int(time())))
