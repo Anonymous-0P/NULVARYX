@@ -1,0 +1,327 @@
+.lesson {
+  container-type: inline-size;
+}
+.lesson [id^="concept-"] {
+  scroll-margin-top: 28px;
+}
+.game-trail,
+.game-tally,
+.star-track,
+.concept-game header,
+.concept-game footer,
+.game-bank,
+.game-tile,
+.game-feedback,
+.game-dial > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.game-trail,
+.concept-game footer,
+.game-dial > div {
+  justify-content: space-between;
+}
+.game-trail {
+  border-block: 1px solid var(--line);
+  margin: -6px 0 24px;
+  padding: 10px 0;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.game-tally {
+  color: var(--sub);
+  flex-wrap: wrap;
+  gap: 3px 10px;
+}
+.game-tally strong {
+  color: var(--text);
+}
+.game-tally a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.game-trail .text-link {
+  min-height: 32px;
+  font-size: 13px;
+}
+.star-track {
+  gap: 4px;
+}
+.lit {
+  color: var(--brand);
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game-feedback.won .lit {
+    animation: star-pop 450ms ease-out;
+  }
+  @keyframes star-pop {
+    0% {
+      transform: rotate(-30deg) scale(0.4);
+    }
+    60% {
+      transform: rotate(10deg) scale(1.35);
+    }
+  }
+}
+.concept-game {
+  --inset: clamp(16px, 3.5cqi, 26px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-top: 20px;
+  background: var(--panel);
+  padding: var(--inset);
+  font-size: 14px;
+}
+.concept-game header {
+  gap: 13px;
+}
+.concept-game header > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.concept-game header > svg:not(.lit) {
+  color: var(--sub);
+}
+.game-symbol,
+.game-marker,
+.game-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.game-symbol {
+  background: var(--raised);
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+}
+.game-meta {
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.concept-game h3 {
+  margin-top: 4px;
+  font-size: 19px;
+}
+.concept-game p {
+  font-size: 15px;
+  line-height: 1.55;
+}
+.concept-game fieldset {
+  min-width: 0;
+  margin-top: 16px;
+}
+.game-lanes {
+  background: var(--bg);
+  border-radius: var(--control-radius);
+  border: 1px solid var(--line);
+  padding: 0 14px;
+  margin: 0 0 14px;
+}
+.game-lanes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.3fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  min-height: 48px;
+  padding: 9px 0;
+  color: var(--sub);
+}
+.game-lanes li + li {
+  border-top: 1px solid var(--line);
+}
+.game-lanes strong {
+  text-align: end;
+  font-weight: 500;
+}
+.game-marker {
+  width: 21px;
+  height: 21px;
+  font: 500 11px var(--mono);
+  border-radius: 50%;
+  border: 1px solid var(--strong);
+}
+.game-lanes .placed,
+.game-lanes [aria-current] {
+  color: var(--text);
+}
+.placed .game-marker {
+  background: var(--raised);
+}
+.game-timeline li {
+  grid-template-columns: auto 1fr;
+  position: relative;
+}
+.game-timeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: calc(50% + 11px);
+  height: calc(100% - 21px);
+  width: 1px;
+  background: var(--strong);
+}
+.game-timeline strong {
+  text-align: start;
+}
+.game-lanes [aria-current] strong {
+  color: var(--brand);
+}
+.game-lanes [aria-current] .game-marker {
+  color: var(--ink);
+  background: var(--button);
+  border-color: var(--button);
+}
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.game-bank,
+.concept-game footer {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.game-tile {
+  padding: 10px 13px;
+  min-height: 44px;
+  line-height: 1.4;
+  font-weight: 500;
+  text-align: start;
+  border: 1px solid var(--strong);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+}
+.game-bank .game-tile {
+  justify-content: center;
+  flex: 1 1 auto;
+}
+.game-tile[aria-disabled="true"] {
+  color: var(--sub);
+  border-color: var(--line);
+  cursor: default;
+}
+.game-box {
+  border-radius: 4px;
+  background: var(--panel);
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--sub);
+}
+.game-tile[aria-pressed="true"] .game-box {
+  background: var(--brand);
+  color: var(--ink);
+  border-color: var(--brand);
+}
+@media (hover: hover) {
+  .game-tile:not([aria-disabled="true"]):hover {
+    border-color: var(--text);
+    background: var(--bg);
+  }
+}
+.game-grid .game-tile[aria-pressed="true"] {
+  color: var(--brand);
+  background: var(--soft);
+  border-color: var(--brand);
+}
+.game-dial {
+  border-radius: var(--control-radius);
+  border: 1px solid var(--line);
+  padding: 18px 6% 12px;
+  background: var(--bg);
+  color: var(--sub);
+  font: 13px var(--mono);
+}
+.game-dial b {
+  font: 500 28px var(--mono);
+  color: var(--text);
+}
+.game-gauge {
+  position: relative;
+  width: min(140px, 52%);
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  aspect-ratio: 140/86;
+  min-height: 78px;
+}
+.game-gauge svg {
+  position: absolute;
+  width: 100%;
+  top: 0;
+}
+.game-gauge b {
+  font-size: clamp(18px, 5cqi, 26px);
+}
+.game-dial input {
+  accent-color: var(--brand);
+  width: 100%;
+  cursor: pointer;
+  height: 32px;
+  margin-top: 7px;
+}
+.game-feedback {
+  margin-top: 16px;
+  align-items: flex-start;
+  color: var(--brand);
+}
+.game-feedback svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.game-feedback p {
+  margin: 0;
+}
+.game-feedback strong {
+  color: var(--text);
+}
+.concept-game footer {
+  border: 0;
+  margin: 18px 0 -3px;
+}
+.concept-game footer .btn {
+  min-height: 40px;
+}
+@container (max-width: 480px) {
+  .game-trail {
+    gap: 2px;
+  }
+  .game-tally {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .game-tally span:last-child {
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  .game-grid {
+    grid-template-columns: 1fr;
+  }
+  .game-lanes {
+    padding: 0 10px;
+  }
+  .game-lanes li {
+    grid-template-columns: auto 1fr;
+    gap: 2px 9px;
+  }
+  .game-lanes strong {
+    text-align: start;
+    grid-column: 2;
+    font-size: 13px;
+  }
+  .game-lanes li > svg {
+    display: none;
+  }
+  .game-symbol {
+    display: none;
+  }
+  .concept-game footer .btn {
+    padding-inline: 8px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}

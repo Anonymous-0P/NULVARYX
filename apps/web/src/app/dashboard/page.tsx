@@ -10,9 +10,9 @@ import {
   ChevronRight,
   Clock3,
   Flame,
-  GraduationCap,
   Layers3,
   Route,
+  Star,
   Trophy,
   Zap,
 } from "lucide-react";
@@ -27,6 +27,74 @@ import {
   errorText,
 } from "@/lib/api";
 
+function StarProgress({
+  data,
+  lessons,
+}: {
+  data: Progress;
+  lessons: Summary[];
+}) {
+  const total = Object.values(data.game_counts).reduce((n, c) => n + c, 0);
+  if (!total) return null;
+  const remaining = (id: string) =>
+    data.stars.filter((s) => s.lesson_id === id).length < data.game_counts[id];
+  const next =
+    data.records.find((r) => remaining(r.lesson_id))?.lesson_id ??
+    lessons.find((l) => remaining(l.id))?.id;
+  return (
+    <section className="unit panel">
+      <h2 className="row">
+        <Star />
+        Concept games
+      </h2>
+      <p>
+        {data.stars.length} of {total} stars earned
+      </p>
+      <progress
+        aria-label="Concept stars"
+        value={data.stars.length}
+        max={total}
+      />
+      {next ? (
+        <Link className="text-link" href={"/learn/" + next + "#games"}>
+          {data.stars.length ? "Continue games" : "Play a game"}{" "}
+          <ArrowRight size={15} />
+        </Link>
+      ) : (
+        <p className="fine">
+          Every concept solved. Replay any lesson to practice.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function LabProgress({ data }: { data: Progress }) {
+  return (
+    <section className="unit panel">
+      <h2 className="row">
+        <Layers3 />
+        Linux machines
+      </h2>
+      <p>
+        {data.machine_solves.length} of {data.labs.total_flags} flags captured
+      </p>
+      <progress
+        aria-label="Lab flags captured"
+        value={data.machine_solves.length}
+        max={data.labs.total_flags}
+      />
+      <p className="fine">
+        {data.labs.completed_machines} of {data.labs.total_machines} machines
+        completed
+      </p>
+      <Link className="text-link" href="/labs">
+        Open Labs <ArrowRight size={15} />
+      </Link>
+    </section>
+  );
+}
+
 function Dashboard({ user, data }: { user: Person; data: Progress }) {
   const paths = usePaths();
   const [tab, setTab] = useState("My path");
@@ -36,6 +104,7 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
     );
   if (!paths.data) return <Loading />;
   const active = paths.data.find((p) => p.id === user.path_id);
+  const all = paths.data.flatMap((p) => p.lessons);
   if (!active || !data.profile)
     return (
       <div className="wrap page intro">
@@ -46,9 +115,18 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
             Set up my path <ArrowRight size={16} />
           </Link>
         </Button>
+        {data.stars.length > 0 && (
+          <div className="mt-8">
+            <StarProgress data={data} lessons={all} />
+          </div>
+        )}
+        {(data.labs.activity.length > 0 || data.machine_solves.length > 0) && (
+          <div className="mt-8">
+            <LabProgress data={data} />
+          </div>
+        )}
       </div>
     );
-  const all = paths.data.flatMap((p) => p.lessons);
   const records = data.records;
   const done = new Set(
     records.filter((r) => r.completed_at).map((r) => r.lesson_id),
@@ -74,16 +152,10 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
   return (
     <div className="wrap page dashboard">
       <div className="dash-intro split">
-        <div>
-          <div className="eyebrow">
-            <GraduationCap size={16} />
-            Student workspace
-          </div>
-          <h1>
-            {records.length ? "Welcome back, " : "Welcome, "}
-            {user.name.split(" ")[0]}.
-          </h1>
-        </div>
+        <h1>
+          {records.length ? "Welcome back, " : "Welcome, "}
+          {user.name.split(" ")[0]}.
+        </h1>
         <div className="row totals">
           <span>
             <Zap />
@@ -91,7 +163,7 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
           </span>
           <span>
             <Flame />
-            {data.streak} day{data.streak === 1 ? "" : "s"} streak
+            {data.streak}-day streak
           </span>
         </div>
       </div>
@@ -191,6 +263,14 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
                         ? "In progress"
                         : "Lesson"}{" "}
                     · {l.minutes} min
+                    {data.game_counts[l.id] > 0 && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {data.stars.filter((s) => s.lesson_id === l.id).length}/
+                        {data.game_counts[l.id]} stars
+                      </>
+                    )}
                   </p>
                 </div>
                 <ChevronRight size={17} />
@@ -205,7 +285,7 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
             )}
           </div>
         </section>
-        <aside className="stack">
+        <aside className="study-sidebar">
           <div className="panel unit">
             <h3 className="row">
               <CalendarDays />
@@ -243,6 +323,8 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
               </Link>
             </div>
           </div>
+          <StarProgress data={data} lessons={[...active.lessons, ...all]} />
+          <LabProgress data={data} />
           <div className="panel unit">
             <h3 className="row">
               <Trophy />
@@ -271,20 +353,6 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
               </Link>
             </div>
           )}
-          <div className="unit panel">
-            <h3 className="row">
-              <Layers3 />
-              Linux machines
-            </h3>
-            <p>
-              {data.machine_solves.length
-                ? data.machine_solves.length + " of 4 flags captured."
-                : "Find flags in a Linux guest and submit them to save your progress."}
-            </p>
-            <Link className="text-link" href="/labs">
-              Open Labs <ArrowRight size={15} />
-            </Link>
-          </div>
         </aside>
       </div>
     </div>

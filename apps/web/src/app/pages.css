@@ -1,23 +1,23 @@
 .panel {
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--panel);
   border: 1px solid var(--line);
 }
 .page {
-  padding-block: clamp(42px, 5vw, 78px) 84px;
+  padding-block: clamp(36px, 4vw, 62px) 76px;
 }
 .intro {
   max-width: 730px;
   margin-bottom: 38px;
 }
 .intro h1 {
-  font-size: clamp(36px, 4.1vw, 60px);
+  font-size: clamp(34px, 3.65vw, 50px);
   letter-spacing: -0.05em;
-  margin: 14px 0 16px;
+  margin: 10px 0 14px;
 }
 .intro > p {
-  font-size: 18px;
-  line-height: 1.65;
+  font-size: 17px;
+  line-height: 1.6;
   max-width: 630px;
 }
 .intro > .btn,
@@ -97,7 +97,7 @@ textarea,
 .search-field,
 .playback select {
   color: var(--text);
-  background: var(--bg);
+  background: var(--panel);
   border: 1px solid var(--strong);
   padding: 0 13px;
   border-radius: 8px;
@@ -163,49 +163,24 @@ input[type="radio"] {
   color: var(--body);
 }
 .identity-page {
-  min-height: calc(100svh - 78px);
+  min-height: calc(100svh - 75px);
   display: grid;
   place-items: center;
-  position: relative;
-  background: radial-gradient(
-    ellipse 50% 47% at 50% 27%,
-    #7564f018,
-    transparent
-  );
-  isolation: isolate;
-  padding: 48px 5vw;
-}
-.identity-page:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 50% 66% at 50% 40%, #0006, transparent);
+  padding: 44px var(--gutter);
 }
 .auth-box,
 .setup {
-  max-width: 460px;
+  max-width: 454px;
   width: 100%;
   padding: clamp(24px, 3vw, 40px);
-  box-shadow: 0 20px 65px #0001;
 }
 .identity-logo {
-  background: var(--soft);
-  border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
-  color: var(--brand);
-  width: 50px;
-  height: 50px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  margin-bottom: 22px;
+  color: var(--accent);
+  margin-bottom: 23px;
 }
 .identity-logo svg {
-  width: 28px;
+  width: 33px;
+  height: auto;
 }
 .auth-box h1,
 .setup h1 {
@@ -237,6 +212,10 @@ input[type="radio"] {
   text-align: center;
   color: var(--sub);
 }
+.auth-box .text-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .auth-bottom a {
   margin-left: 4px;
 }
@@ -249,7 +228,7 @@ input[type="radio"] {
 progress {
   appearance: none;
   border: none;
-  height: 6px;
+  height: 5px;
   width: 100%;
   display: block;
   background: var(--strong);
@@ -260,12 +239,12 @@ progress::-webkit-progress-bar {
   background: var(--strong);
 }
 progress::-webkit-progress-value {
-  background: var(--brand);
+  background: var(--accent);
   border-radius: 20px;
   transition: width 0.2s;
 }
 progress::-moz-progress-bar {
-  background: var(--brand);
+  background: var(--accent);
 }
 .setup progress {
   margin: 20px 0 30px;

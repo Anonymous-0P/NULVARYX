@@ -68,6 +68,13 @@ erDiagram
     VARCHAR path_id PK, FK
     DATETIME created_at
   }
+  machine_activity {
+    VARCHAR user_id PK, FK
+    VARCHAR machine PK
+    INTEGER starts
+    INTEGER submissions
+    DATETIME updated_at
+  }
   machine_runs {
     VARCHAR user_id PK, FK
     VARCHAR id UK
@@ -141,6 +148,12 @@ erDiagram
     VARCHAR lesson_id PK, FK
     DATETIME created_at
   }
+  game_stars {
+    VARCHAR user_id PK, FK
+    VARCHAR lesson_id PK, FK
+    VARCHAR game PK
+    DATETIME created_at
+  }
   lesson_progress {
     VARCHAR user_id PK, FK
     VARCHAR lesson_id PK, FK
@@ -193,6 +206,7 @@ erDiagram
   users ||--o{ email_tokens : user_id
   users ||--o{ enrollments : user_id
   learning_paths ||--o{ enrollments : path_id
+  users ||--o{ machine_activity : user_id
   users ||--o| machine_runs : user_id
   users ||--o{ machine_solves : user_id
   courses ||--o{ modules : course_id
@@ -210,6 +224,8 @@ erDiagram
   modules ||--o{ lessons : module_id
   users ||--o{ bookmarks : user_id
   lessons ||--o{ bookmarks : lesson_id
+  users ||--o{ game_stars : user_id
+  lessons ||--o{ game_stars : lesson_id
   users ||--o{ lesson_progress : user_id
   lessons ||--o{ lesson_progress : lesson_id
   lessons ||--o{ lesson_versions : lesson_id

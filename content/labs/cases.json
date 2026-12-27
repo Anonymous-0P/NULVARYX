@@ -1,0 +1,255 @@
+[
+  {
+    "name": "Atlas",
+    "level": "Beginner",
+    "topic": "File discovery",
+    "brief": "Find a hidden shift handoff and follow its directions to the approved survey report.",
+    "objectives": [
+      ["c", "Shift receipt", "Run ls -a in /case to include hidden names. Use cat followed by a filename to read it."],
+      ["a", "Survey receipt", "Use ls surveys to list the folders. Read the report in the folder named by the handoff."]
+    ],
+    "files": {
+      ".handoff": "Shift receipt  @c@\nThe approved field survey is in the MICA folder. Check its report.",
+      "surveys/MICA/report.txt": "Survey receipt  @a@",
+      "surveys/OPAL/report.txt": "Survey receipt  @b@"
+    }
+  },
+  {
+    "name": "Relay",
+    "level": "Beginner",
+    "topic": "Log correlation",
+    "brief": "Trace a successful delivery across two logs. Match the job ID to find its audit proof.",
+    "objectives": [
+      ["b", "Delivery receipt", "Use grep delivered dispatch.log to filter for the successful job."],
+      ["d", "Audit proof", "Search audit.log for the same job ID with grep. Check the number on the matching line."]
+    ],
+    "files": {
+      "dispatch.log": "09:40 job=84 queued\n09:41 job=16 queued\n09:43 job=16 failed receipt=@a@\n09:44 job=84 delivered receipt=@b@\n09:46 job=17 queued",
+      "audit.log": "09:43 job=16 closed proof=@c@\n09:45 job=84 closed proof=@d@\n09:50 job=17 retry"
+    }
+  },
+  {
+    "name": "Beacon",
+    "level": "Beginner",
+    "topic": "Symbolic links",
+    "brief": "A release team changed its deployment links. Identify the live build, its owner and the rollback build.",
+    "objectives": [
+      ["d", "Current build", "Use ls -l to inspect the links, then cat current/build."],
+      ["a", "Current owner", "Read current/owner. A symbolic link to a directory also works on paths inside it."],
+      ["e", "Rollback build", "Look for the link named previous and read its build file."]
+    ],
+    "files": {
+      "releases/r4/build": "Build r4 @e@",
+      "releases/r4/owner": "Owner night shift @b@",
+      "releases/r5/build": "Build r5 @d@",
+      "releases/r5/owner": "Owner day shift @a@",
+      "releases/r6/build": "Build r6 preview @c@"
+    }
+  },
+  {
+    "name": "Drift",
+    "level": "Beginner",
+    "topic": "Timeline analysis",
+    "brief": "Rebuild a station outage from shuffled UTC events. Identify the last healthy sample before the outage, the first failure and the recovery.",
+    "objectives": [
+      ["c", "Last healthy sample before failure", "Sort station.log by its fixed-width UTC timestamps with sort station.log."],
+      ["e", "First failed sample", "Try grep FAIL station.log | sort and look at the earliest time."],
+      ["a", "First healthy sample after failure", "Read the sorted sequence for the first OK after the failed samples."]
+    ],
+    "files": {
+      "station.log": "08:04:10 OK @a@\n08:01:20 FAIL @d@\n08:00:15 OK @b@\n08:01:10 FAIL @e@\n08:01:00 OK @c@\n08:06:00 OK @f@"
+    }
+  },
+  {
+    "name": "Ember",
+    "level": "Beginner",
+    "topic": "File permissions",
+    "brief": "Review file modes in cabinet. Select the records matching each access rule without changing permissions.",
+    "objectives": [
+      ["b", "Only the owner can read", "Run ls -l cabinet. Find the line with -r-------- and read that file with cat."],
+      ["d", "Owner and group can both write", "In the three permission groups, look for w in both the first and second groups."],
+      ["c", "Everyone can read, nobody can write", "Look for r-- repeated three times. Judge the mode bits even when your guest shell can open all files."]
+    ],
+    "files": {
+      "cabinet/ash": "Ash @a@",
+      "cabinet/pine": "Pine @d@",
+      "cabinet/birch": "Birch @b@",
+      "cabinet/cedar": "Cedar @c@",
+      "cabinet/elm": "Elm @e@"
+    }
+  },
+  {
+    "name": "Grove",
+    "level": "Beginner",
+    "topic": "Counting records",
+    "brief": "Compare the plot reports by line count, byte count and a repeated observation. Each file has one receipt on its first line.",
+    "objectives": [
+      ["a", "Most lines", "Run wc -l plots/* and ignore the total. Use head -n 1 on the chosen file."],
+      ["e", "Most bytes", "Run wc -c plots/* and compare file sizes. A long line can take more space than several short ones."],
+      ["d", "Exactly two owl observations", "Use grep -c owl plots/* to count matching lines in each file."]
+    ],
+    "files": {
+      "plots/north": "@b@\nowl\nhare",
+      "plots/east": "@e@\nThe canopy above the east trail stayed completely still throughout the morning survey.",
+      "plots/central": "@a@\nfox\nbat\nbee\nant\njay\nelk",
+      "plots/west": "@c@\nowl\nowl\nowl",
+      "plots/south": "@d@\nowl\nfox\nowl"
+    }
+  },
+  {
+    "name": "Orbit",
+    "level": "Intermediate",
+    "topic": "CSV filtering",
+    "brief": "Audit a sensor calibration run. Use only rows marked valid. Values are in degrees Celsius.",
+    "objectives": [
+      ["e", "Highest valid reading", "Check the header, then use grep ',valid,' sensors.csv | sort -t, -k3,3n to order temperatures."],
+      ["a", "Lowest valid reading on deck B", "Filter for rows starting with B, then check the status column before comparing temperatures."],
+      ["c", "Deck A reading at noon", "Match both the deck and the 12:00 timestamp with grep '^A,12:00,' sensors.csv."]
+    ],
+    "files": {
+      "sensors.csv": "deck,time,temp,status,receipt\nB,12:00,8,valid,@a@\nA,11:30,46,rejected,@d@\nB,12:30,3,rejected,@b@\nA,12:00,19,valid,@c@\nB,11:30,23,valid,@e@\nA,12:30,21,valid,@f@"
+    }
+  },
+  {
+    "name": "Quarry",
+    "level": "Intermediate",
+    "topic": "Archive recovery",
+    "brief": "Recover the approved collection from a compressed archive. Follow the manifest to the sample and its transport label.",
+    "objectives": [
+      ["b", "Archive manifest", "List the supplied archive with gzip -dc samples.tar.gz | tar -tf -. Extract it with gzip -dc samples.tar.gz | tar -xf - and read the manifest."],
+      ["d", "Approved sample", "Use the manifest's sample number to choose a file in samples/specimens."],
+      ["a", "Sealed transport label", "Read the selected sample to find the crate name. Check samples/labels for its matching seal."]
+    ],
+    "files": {
+      "samples/manifest": "Approved sample 27. Manifest @b@",
+      "samples/specimens/21": "Crate blue. Sample @e@",
+      "samples/specimens/27": "Crate rust. Sample @d@",
+      "samples/labels/blue": "Seal @c@",
+      "samples/labels/rust": "Seal @a@"
+    }
+  },
+  {
+    "name": "Delta",
+    "level": "Intermediate",
+    "topic": "Change review",
+    "brief": "Compare two service configurations and the change register. Separate the approved retention change from the unexpected schedule change.",
+    "objectives": [
+      ["f", "New retention policy", "Compare before.conf and after.conf using diff. Read the retention line from the new file."],
+      ["a", "Removed destination", "Find the destination that was present only in before.conf."],
+      ["d", "Approval for retention", "Match the new number of days to an approved entry in changes.log."],
+      ["g", "Unapproved schedule", "Compare the schedule lines and check the register. Select the new schedule's receipt in after.conf."]
+    ],
+    "files": {
+      "before.conf": "retention=7d @b@\ndestination=mirror @a@\nschedule=night @e@",
+      "after.conf": "retention=30d @f@\nschedule=hourly @g@",
+      "changes.log": "retention=30d approved @d@\nretention=90d draft @c@\nschedule=hourly rejected @h@"
+    }
+  },
+  {
+    "name": "Echo",
+    "level": "Intermediate",
+    "topic": "Duplicate analysis",
+    "brief": "A queue replayed some messages. Count the occurrences of each ID, then take the corresponding receipt from index.txt.",
+    "objectives": [
+      ["c", "Most frequent ID", "Run sort queue | uniq -c | sort -rn. Match the highest count to the index."],
+      ["e", "ID seen exactly twice", "Use the count column of uniq -c after sorting the IDs."],
+      ["b", "ID seen exactly once", "Use sort queue | uniq -u to list the unique arrival."],
+      ["a", "Indexed ID that never arrived", "Compare the index with sort -u queue. Find the only absent ID."]
+    ],
+    "files": {
+      "queue": "AX\nBZ\nCH\nAX\nDX\nBZ\nAX\nCH\nBZ\nAX\nBZ\nBZ\nEX\nDX\nDX",
+      "index.txt": "AX @d@\nBZ @c@\nCH @e@\nDX @f@\nEX @b@\nFX @a@"
+    }
+  },
+  {
+    "name": "Frost",
+    "level": "Intermediate",
+    "topic": "Rotated logs",
+    "brief": "Recover the full lifecycle of the only completed upload. The oldest records are in compressed log segments.",
+    "objectives": [
+      ["f", "Opening event", "Find the completed upload ID in stream.log. Use gzip -dc stream.log.2.gz to read the oldest file."],
+      ["a", "Transfer resumed", "Search stream.log.1.gz with gzip -dc and pipe the output to grep. Match the same ID."],
+      ["d", "Verification event", "Check the middle segment for the verification event belonging to that transfer."],
+      ["c", "Completed upload", "Read the uncompressed stream.log and locate the completed event."]
+    ],
+    "files": {
+      "stream.log.2": "01:01 id=42 open @b@\n01:02 id=72 open @f@",
+      "stream.log.1": "01:03 id=72 resumed @a@\n01:04 id=42 verified @e@\n01:05 id=72 verified @d@",
+      "stream.log": "01:06 id=42 cancelled @g@\n01:07 id=72 completed @c@"
+    }
+  },
+  {
+    "name": "Harbor",
+    "level": "Advanced",
+    "topic": "Backup integrity",
+    "brief": "Check a delivery against the supplied checksum manifest. Report a changed file, an intact file, a missing file and an unlisted addition using the dispatch index.",
+    "objectives": [
+      ["c", "Changed payload", "Run sha256sum -c manifest. Check which failed entry still has a file in delivery, then consult index.txt."],
+      ["b", "Intact payload", "Find the entry marked OK and look up its receipt."],
+      ["e", "Missing payload", "Compare the manifest names with ls delivery. Find the expected file that is absent."],
+      ["a", "Unlisted payload", "Look for a file in delivery that is absent from the manifest. Read its receipt in index.txt."]
+    ],
+    "files": {
+      "delivery/red": "monthly totals",
+      "delivery/green": "staff roster",
+      "delivery/blue": "stock report",
+      "index.txt": "red @b@\nblue @e@\ngreen @c@\nyellow @a@\nwhite @d@"
+    }
+  },
+  {
+    "name": "Iris",
+    "level": "Advanced",
+    "topic": "Access review",
+    "brief": "Review fictional team memberships against a written access policy. Identify four exceptions and choose the receipt on each affected grant.",
+    "objectives": [
+      ["e", "Former staff member", "Compare departures with grants. Find the account that still has access."],
+      ["b", "Contractor with write access", "Look up the contractors in staff. Check the operation on each grant against policy."],
+      ["f", "Grant without a sponsor", "Inspect the sponsor column. A dash means no sponsor was recorded."],
+      ["a", "Finance data outside finance", "For each grant to ledger, match the holder to their department in staff."]
+    ],
+    "files": {
+      "policy": "Remove leavers. Contractors may only read. Every grant requires a sponsor. Ledger access is for finance staff only.",
+      "staff": "holder department type\nu1 finance staff\nu2 engineering contractor\nu3 design staff\nu4 finance staff\nu5 engineering staff\nu6 finance contractor",
+      "departures": "u4",
+      "grants": "holder resource operation sponsor receipt\nu1 ledger read team1 @c@\nu2 builds write team2 @b@\nu3 artwork read - @f@\nu4 projects read team1 @e@\nu5 ledger read team2 @a@\nu6 ledger read team1 @d@"
+    }
+  },
+  {
+    "name": "Kepler",
+    "level": "Advanced",
+    "topic": "Incident triage",
+    "brief": "Investigate a failed photo import using a user report, a request trace and a disk report. Identify the cause and the first successful retry.",
+    "objectives": [
+      ["b", "Failed request", "Read report and match the album and time in intake.log. Record the failed request receipt."],
+      ["d", "Worker error", "Search workers.log using the request ID. Note the volume named in the error."],
+      ["a", "Volume at capacity", "Match the worker's volume to the usage table. Check the used percentage."],
+      ["g", "Successful retry", "Follow the same album in intake.log. Select the first successful retry after the reported failure."]
+    ],
+    "files": {
+      "report": "Album SKY stopped importing at 11:02 UTC. Retry was requested.",
+      "intake.log": "11:01 SKY id=2 OK @f@\n11:02 SEA id=3 failed @e@\n11:02 SKY id=4 failed @b@\n11:08 SKY id=7 OK @g@\n11:09 SKY id=9 OK @h@",
+      "workers.log": "id=3 missing metadata @c@\nid=4 no space on volume v2 @d@",
+      "usage": "volume used\nv1 43% @i@\nv2 100% @a@\nv3 52% @j@"
+    }
+  },
+  {
+    "name": "Summit",
+    "level": "Advanced",
+    "topic": "Recovery capstone",
+    "brief": "Restore a verified snapshot, resolve the production profile, trace its latest successful run and identify the signer of that run.",
+    "objectives": [
+      ["d", "Approved snapshot", "Read snapshots/index and choose the entry marked verified. Run gzip -dc on its path and pipe the result to tar -xf -."],
+      ["f", "Production profile", "Inside the restored directory, inspect the live symlink with ls -l and read its profile."],
+      ["a", "Latest successful run", "Use the profile's region to filter runs.log. Sort the matching successful events by timestamp."],
+      ["e", "Run sign-off", "Match the run ID to the restored approvals file. Only one matching entry is signed."]
+    ],
+    "files": {
+      "snapshots/index": "peak.tar.gz verified @d@\nridge.tar.gz pending @c@",
+      "peak/primary": "region=west @f@",
+      "peak/preview": "region=east @g@",
+      "peak/runs.log": "13:09 west id=18 OK @a@\n13:02 west id=15 OK @j@\n13:12 east id=19 OK @h@\n13:13 west id=20 failed @i@",
+      "peak/approvals": "id=18 draft @b@\nid=18 signed @e@\nid=19 signed @k@",
+      "ridge/notes": "Snapshot review outstanding."
+    }
+  }
+]

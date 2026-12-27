@@ -2,10 +2,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from uuid import uuid4
 
+import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from nx.db import SessionLocal
+from nx.games import catalog as game_catalog
 from nx.main import app
-from nx.models import LoginSession, Option, Question, User, UserRole
+from nx.models import GameStar, LoginSession, Option, Question, User, UserRole
 from nx.security import COOKIE, now
 from sqlalchemy import select
 
@@ -83,6 +87,116 @@ def test_catalog_has_no_scoring_data():
             assert "hint" not in q
     assert client.get("lessons/draft").status_code == 404
     assert len(client.get("visualizations").json()) == 1
+
+
+def test_games_require_matching_revisions_and_valid_moves():
+    client = browser()
+    entries = game_catalog()
+    draft = entries["first-byte"].model_copy(deep=True)
+    headings = [g.section for g in draft.games]
+    with pytest.raises(ValueError):
+        draft.verify(draft.version + 1, headings)
+    with pytest.raises(ValueError):
+        draft.verify(draft.version, list(reversed(headings)))
+    draft.games[1].id = draft.games[0].id
+    with pytest.raises(ValueError):
+        draft.verify(draft.version, headings)
+
+    for key, entry in entries.items():
+        for game in entry.games:
+            bad = game.solution.copy()
+            bad[0] = game.dial.max + 1 if game.dial else -1
+            with pytest.raises(ValueError):
+                type(game).model_validate({**game.model_dump(), "solution": bad})
+            result = client.post(
+                f"lessons/{key}/games/{game.id}", json={"moves": bad, "save": False}
+            )
+            assert result.status_code == 422
+
+
+def test_every_section_has_a_playable_private_game():
+    client, _ = account()
+    games = game_catalog()
+    assert set(games) == {row["id"] for row in client.get("lessons").json()}
+    total = 0
+    for key, entry in games.items():
+        lesson = client.get(f"lessons/{key}").json()
+        assert [g["section"] for g in lesson["games"]] == [
+            s["heading"] for s in lesson["content"]["sections"]
+        ]
+        for board, game in zip(lesson["games"], entry.games, strict=True):
+            assert set(board) == {
+                "id",
+                "kind",
+                "title",
+                "instruction",
+                "section",
+                "items",
+                "slots",
+                "dial",
+            }
+            url = f"lessons/{key}/games/{game.id}"
+            moves = game.solution.copy()
+            if game.kind == "collect":
+                moves.reverse()
+            response = client.post(url, json={"moves": moves, "save": True})
+            assert response.json() == {
+                "solved": True,
+                "awarded": True,
+                "feedback": game.explanation,
+            }
+            total += 1
+    progress = client.get("progress").json()
+    assert len(progress["stars"]) == total == sum(progress["game_counts"].values()) == 23
+    assert progress["attempts"] == progress["xp"] == 0
+    assert all(not r["completed_at"] for r in progress["records"])
+    with pytest.raises(RuntimeError, match="Preserve earned stars"):
+        command.downgrade(Config("alembic.ini"), "0006")
+    assert client.get("progress").json()["stars"] == progress["stars"]
+
+
+def test_game_denials_guest_play_and_concurrent_credit():
+    guest = browser()
+    client, learner = account()
+    other, _ = account()
+    game = game_catalog()["first-byte"].games[0]
+    url = "lessons/first-byte/games/" + game.id
+    valid = {"moves": game.solution, "save": True}
+    assert guest.post(url, json=valid).status_code == 401
+    for viewer in (guest, client):
+        result = viewer.post(url, json={**valid, "save": False}).json()
+        assert result["solved"] and not result["awarded"]
+    assert other.post(url, json={**valid, "user_id": learner["id"]}).status_code == 422
+    assert (
+        client.post(url, json=valid, headers={"origin": "https://example.org"}).status_code == 403
+    )
+    for bad in ([], [0], [1, 1, 2], [True, 0, 2], [-1, 1, 2], [0, 1, 3]):
+        assert client.post(url, json={**valid, "moves": bad}).status_code == 422
+    assert client.post(url + "-unknown", json=valid).status_code == 404
+    assert client.post(url.replace("first-byte", "draft"), json=valid).status_code == 404
+    wrong = list(reversed(game.solution))
+    result = client.post(url, json={"save": True, "moves": wrong}).json()
+    assert result == {"solved": False, "awarded": False, "feedback": game.hint}
+    assert client.get("progress").json()["stars"] == []
+    raw = client.cookies[COOKIE]
+
+    def submit(_):
+        with browser() as tab:
+            tab.cookies.set(COOKIE, raw)
+            return tab.post(url, json=valid).json()["awarded"]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert sum(pool.map(submit, range(4))) == 1
+    saved = client.get("progress").json()["stars"]
+    assert len(saved) == 1
+    assert not client.post(url, json=valid).json()["awarded"]
+    assert client.get("progress").json()["stars"] == saved
+    assert other.get("progress").json()["stars"] == []
+    with SessionLocal.begin() as db:
+        db.delete(db.get(User, learner["id"]))
+    assert client.post(url, json=valid).status_code == 401
+    with SessionLocal() as db:
+        assert not db.scalar(select(GameStar).where(GameStar.user_id == learner["id"]))
 
 
 def test_notes_sessions_and_path_changes():

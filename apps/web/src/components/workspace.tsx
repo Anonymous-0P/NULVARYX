@@ -29,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { Simulator } from "./simulator";
+import { ConceptGame, GameTrail } from "./concept-game";
 import {
   useMe,
   usePaths,
@@ -202,6 +203,11 @@ function Reader({
   data?: Progress;
 }) {
   const { id, content } = lesson;
+  const [earned, setEarned] = useState<string[]>([]);
+  const stars = new Set([
+    ...(data?.stars.filter((s) => s.lesson_id === id).map((s) => s.game) ?? []),
+    ...earned,
+  ]);
   const query = useQueryClient();
   const [focus, setFocus] = useState(false);
   const [panel, setPanel] = useState<"course" | "tools" | null>(null);
@@ -422,7 +428,20 @@ function Reader({
                 )}
                 <span>
                   {l.title}
-                  <small>{l.minutes} min</small>
+                  <small>
+                    {l.minutes} min
+                    {data && data.game_counts[l.id] > 0 && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {l.id === id
+                          ? stars.size
+                          : data.stars.filter((s) => s.lesson_id === l.id)
+                              .length}
+                        /{data.game_counts[l.id]} stars
+                      </>
+                    )}
+                  </small>
                 </span>
               </Link>
             ))}
@@ -443,6 +462,12 @@ function Reader({
           <h1>{lesson.title}</h1>
           <p className="lead">{content.objective}</p>
           <p className="fine">{content.prerequisite}</p>
+          <GameTrail
+            lessonId={id}
+            games={lesson.games}
+            stars={stars}
+            guest={!user}
+          />
           {content.visual && (
             <Simulator
               initial={record?.step ?? 0}
@@ -450,13 +475,37 @@ function Reader({
               onStep={(step, simulation) => save({ step, simulation })}
             />
           )}
-          {content.sections.map((s) => (
+          {content.sections.map((s, i) => (
             <section className="reading-section" key={s.heading}>
-              <h2>{s.heading}</h2>
+              <h2 id={"concept-" + i} tabIndex={-1}>
+                {s.heading}
+              </h2>
               <p>{s.text}</p>
+              {lesson.games[i]?.section === s.heading && (
+                <ConceptGame
+                  lessonId={id}
+                  game={lesson.games[i]}
+                  index={i}
+                  count={lesson.games.length}
+                  guest={!user}
+                  earned={stars.has(lesson.games[i].id)}
+                  onSolve={() => {
+                    setEarned((previous) =>
+                      previous.includes(lesson.games[i].id)
+                        ? previous
+                        : [...previous, lesson.games[i].id],
+                    );
+                    if (user) void refresh();
+                  }}
+                />
+              )}
             </section>
           ))}
-          <div className="practice">
+          <div
+            className="practice"
+            id={"concept-" + content.sections.length}
+            tabIndex={-1}
+          >
             <strong className="row">
               <Check size={16} />
               Guided exercise
@@ -608,7 +657,7 @@ export function Workspace({ id }: { id: string }) {
   if (!path) return <Problem text="This lesson is unavailable." />;
   return (
     <Reader
-      key={me.data?.id ?? "guest"}
+      key={id + ":" + (me.data?.id ?? "guest")}
       user={me.data ?? null}
       path={path}
       lesson={lesson.data}

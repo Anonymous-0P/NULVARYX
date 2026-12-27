@@ -83,11 +83,14 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
   const params = useSearchParams();
   const path = params.get("path");
   const toLabs = params.get("next") === "labs";
+  const lesson = params.get("lesson")?.match(/^[a-z0-9-]{1,50}$/)?.[0];
   const suffix = toLabs
     ? "?next=labs"
-    : path
-      ? "?path=" + encodeURIComponent(path)
-      : "";
+    : lesson
+      ? "?lesson=" + lesson
+      : path
+        ? "?path=" + encodeURIComponent(path)
+        : "";
   const registering = mode === "register";
   const login = mode === "login";
   const hasToken = mode === "verify" || mode === "reset";
@@ -95,7 +98,13 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
     query.removeQueries({ predicate: (q) => q.queryKey[0] !== "users/me" });
     query.setQueryData(["users/me", ""], user);
     router.replace(
-      toLabs ? "/labs" : user.path_id ? "/dashboard" : "/onboarding" + suffix,
+      toLabs
+        ? "/labs"
+        : lesson
+          ? "/learn/" + lesson + "#games"
+          : user.path_id
+            ? "/dashboard"
+            : "/onboarding" + suffix,
     );
   }
   async function handle(e: FormEvent<HTMLFormElement>) {

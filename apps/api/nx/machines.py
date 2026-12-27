@@ -1,19 +1,21 @@
 """Local practice machines. The API handles leases, boot data and grading only."""
 
 import secrets
+from collections import Counter
 from datetime import datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import Field, StrictBool
+from pydantic import Field, StrictBool, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from .db import settings
 from .guest import initrd, match_flag
-from .models import MachineRun, MachineSolve, User
-from .schemas import MachineCredit
+from .lab_catalog import CASES, TOTAL_FLAGS, PublicCase
+from .models import MachineActivity, MachineRun, MachineSolve, User
+from .schemas import LabActivity, LabProgress, MachineCredit
 from .security import DB, Input, Me, Message, audit, limit, now, permission
 
 router = APIRouter(prefix="/machines", tags=["Browser machines"])
@@ -21,8 +23,15 @@ MINUTES = 20
 
 
 class Start(Input):
-    machine: Literal["atlas", "relay"]
+    machine: str = Field(max_length=32, json_schema_extra={"enum": list(CASES)})
     accept_policy: StrictBool
+
+    @field_validator("machine")
+    @classmethod
+    def available(cls, value: str) -> str:
+        if value not in CASES:
+            raise ValueError("Unknown machine")
+        return value
 
 
 class Submission(Input):
@@ -41,6 +50,7 @@ class MachineState(Input):
     server_time: datetime
     active: Run | None
     solves: list[MachineCredit]
+    labs: LabProgress
 
 
 class Grade(Input):
@@ -79,18 +89,54 @@ def require_run(db: Session, user: User, run_id: str) -> MachineRun:
     return run
 
 
-def credits(db: Session, user_id: str) -> list[MachineCredit]:
-    solves = db.scalars(
+def activity(db: Session, user_id: str, machine: str, *, start: bool = False) -> None:
+    change = insert(MachineActivity).values(
+        user_id=user_id, machine=machine, starts=int(start), submissions=int(not start)
+    )
+    db.execute(
+        change.on_conflict_do_update(
+            index_elements=["user_id", "machine"],
+            set_={
+                "starts": MachineActivity.starts + change.excluded.starts,
+                "submissions": MachineActivity.submissions + change.excluded.submissions,
+                "updated_at": now(),
+            },
+        )
+    )
+
+
+def lab_progress(db: Session, user_id: str) -> tuple[list[MachineCredit], LabProgress]:
+    rows = db.scalars(
         select(MachineSolve)
         .where(MachineSolve.user_id == user_id)
         .order_by(MachineSolve.created_at)
     )
-    return [MachineCredit.model_validate(row) for row in solves]
+    solves = [MachineCredit.model_validate(row) for row in rows]
+    counts = Counter(row.machine for row in solves)
+    history = db.scalars(
+        select(MachineActivity)
+        .where(MachineActivity.user_id == user_id)
+        .order_by(MachineActivity.updated_at.desc())
+    )
+    return solves, LabProgress(
+        total_flags=TOTAL_FLAGS,
+        total_machines=len(CASES),
+        completed_machines=sum(
+            counts[key] == len(case.objectives) for key, case in CASES.items()
+        ),
+        activity=[LabActivity.model_validate(row) for row in history],
+    )
+
+
+@router.get("/catalog")
+def catalog() -> list[PublicCase]:
+    return [case.public() for case in CASES.values()]
 
 
 @router.get("")
 def machines(db: DB, user: Student) -> MachineState:
     run = db.get(MachineRun, user.id)
+    solves, labs = lab_progress(db, user.id)
     at = now()
     return MachineState(
         enabled=enabled(),
@@ -99,7 +145,8 @@ def machines(db: DB, user: Student) -> MachineState:
         active=Run.model_validate(run, from_attributes=True)
         if enabled() and run and run.expires_at > at
         else None,
-        solves=credits(db, user.id),
+        solves=solves,
+        labs=labs,
     )
 
 
@@ -124,6 +171,7 @@ def start(db: DB, user: Student, body: Start) -> Run:
         expires_at=at + timedelta(minutes=MINUTES),
     )
     db.add(run)
+    activity(db, user.id, body.machine, start=True)
     audit(db, user.id, "machine.policy-accepted", run.machine)
     audit(db, user.id, "machine.started", run.machine)
     db.commit()
@@ -157,6 +205,7 @@ def submit(db: DB, user: Student, run_id: str, body: Submission) -> Grade:
     limit(db, "machine-flag:" + user.id, 20, 60)
     run = require_run(db, user, run_id)
     objective = match_flag(run, body.flag)
+    activity(db, user.id, run.machine)
     credited = False
     if objective is not None:
         credited = (

@@ -1,0 +1,426 @@
+{
+  "first-byte": {
+    "version": 1,
+    "games": [
+      {
+        "id": "edit",
+        "section": "Follow a single edit",
+        "kind": "match",
+        "title": "Build the editor",
+        "instruction": "Pair each job with the part of the computer that does it.",
+        "items": ["RAM", "Editor", "Processor"],
+        "slots": [
+          "Provides the typing tools",
+          "Runs instructions",
+          "Holds unsaved text"
+        ],
+        "solution": [1, 2, 0],
+        "hint": "Separate the program you see from the part running it and the place its data lives.",
+        "explanation": "The editor provides the tools. The processor runs its instructions, and RAM holds the working copy."
+      },
+      {
+        "id": "power",
+        "section": "What survives a restart?",
+        "kind": "collect",
+        "title": "Recover your work",
+        "instruction": "Autosave was off when the power failed. Select the two copies you can still open after a restart.",
+        "items": [
+          "Saved file on the drive",
+          "Last line typed after saving",
+          "Text held only in RAM",
+          "Backup on a second drive"
+        ],
+        "slots": [],
+        "solution": [0, 3],
+        "hint": "Look for copies that were written to storage before the power went out.",
+        "explanation": "Both saved copies survive a restart. The backup also protects you if the first drive fails."
+      }
+    ]
+  },
+  "ip-addresses": {
+    "version": 1,
+    "games": [
+      {
+        "id": "octets",
+        "section": "Addresses and interfaces",
+        "kind": "collect",
+        "title": "Check the address labels",
+        "instruction": "Choose the two labels that use four valid IPv4 numbers.",
+        "items": ["192.0.2.256", "192.0.2.17", "198.51.100.42", "203.0.113"],
+        "slots": [],
+        "solution": [1, 2],
+        "hint": "Count four parts, then check that each fits in eight bits.",
+        "explanation": "Every part must be between 0 and 255. A missing part or a value of 256 breaks the format."
+      },
+      {
+        "id": "delivery",
+        "section": "Reading a prefix",
+        "kind": "sort",
+        "title": "Route the envelopes",
+        "instruction": "Your device is 192.168.8.20/24. Choose a delivery route for each destination in this model.",
+        "items": [
+          "192.168.8.22",
+          "192.168.18.20",
+          "192.168.7.20",
+          "192.168.8.210"
+        ],
+        "slots": ["Local", "Via router"],
+        "solution": [0, 1, 1, 0],
+        "hint": "Compare all three numbers before the final dot.",
+        "explanation": "A /24 prefix covers the first three numbers. A matching last number alone tells you nothing about the network."
+      }
+    ]
+  },
+  "dns": {
+    "version": 1,
+    "games": [
+      {
+        "id": "records",
+        "section": "A name is a question",
+        "kind": "match",
+        "title": "Fill the resolver’s notebook",
+        "instruction": "Match each DNS entry to its job.",
+        "items": ["AAAA record", "TTL", "A record"],
+        "slots": [
+          "Returns an IPv4 address",
+          "Returns an IPv6 address",
+          "Limits reuse time"
+        ],
+        "solution": [2, 0, 1],
+        "hint": "Two entries describe address families. One describes time.",
+        "explanation": "A carries IPv4 and AAAA carries IPv6. The TTL tells a resolver how long it may reuse a cached answer."
+      },
+      {
+        "id": "cache",
+        "section": "Delegation and caching",
+        "kind": "dial",
+        "title": "Run the cache clock",
+        "instruction": "An answer has a TTL of 90 seconds. It arrived 35 seconds ago. Set the time left before it expires.",
+        "items": [],
+        "slots": [],
+        "dial": {
+          "min": 0,
+          "max": 90,
+          "unit": "seconds"
+        },
+        "solution": [55],
+        "hint": "The timer started at 90. Count down by the elapsed time.",
+        "explanation": "Subtracting 35 from 90 leaves 55 seconds of reuse before the cached answer expires."
+      }
+    ]
+  },
+  "tcp-handshake": {
+    "version": 1,
+    "games": [
+      {
+        "id": "exchange",
+        "section": "Before the first byte",
+        "kind": "order",
+        "title": "Open the connection",
+        "instruction": "Rebuild the exchange in time order, from the first signal to the first page request.",
+        "items": [
+          "Server sends SYN + ACK",
+          "Client requests the page",
+          "Client sends SYN",
+          "Client sends ACK"
+        ],
+        "slots": [],
+        "solution": [2, 0, 3, 1],
+        "hint": "The client opens the conversation. The server replies with its own starting number.",
+        "explanation": "The two peers exchange starting numbers and acknowledge them before the page request in this model."
+      },
+      {
+        "id": "counter",
+        "section": "Two independent counters",
+        "kind": "dial",
+        "title": "Set the acknowledgment",
+        "instruction": "A peer sends SYN at SEQ 400 with no data. Set the ACK that confirms it.",
+        "items": [],
+        "slots": [],
+        "dial": {
+          "min": 395,
+          "max": 405,
+          "unit": "ACK"
+        },
+        "solution": [401],
+        "hint": "A SYN takes up one position. ACK names the next position.",
+        "explanation": "The SYN occupies position 400. The receiver expects 401 next. An empty ACK uses no position."
+      },
+      {
+        "id": "layers",
+        "section": "After the handshake",
+        "kind": "sort",
+        "title": "Assign the protections",
+        "instruction": "Send each job to the layer that provides it in HTTPS over TCP.",
+        "items": [
+          "Keep bytes in order",
+          "Encrypt page contents",
+          "Verify the site’s identity",
+          "Acknowledge received bytes"
+        ],
+        "slots": ["TCP", "TLS"],
+        "solution": [0, 1, 1, 0],
+        "hint": "Separate transport of an ordered stream from protection of that stream.",
+        "explanation": "TCP delivers the ordered stream and acknowledges bytes. TLS provides encryption and site authentication."
+      }
+    ]
+  },
+  "access": {
+    "version": 1,
+    "games": [
+      {
+        "id": "decisions",
+        "section": "Two different decisions",
+        "kind": "sort",
+        "title": "Work the access desk",
+        "instruction": "Decide which check the course service is making.",
+        "items": [
+          "Is this the person signing in?",
+          "Can they open these notes?",
+          "May they edit this report?",
+          "Does this sign-in belong to the tutor?"
+        ],
+        "slots": ["Authentication", "Authorization"],
+        "solution": [0, 1, 1, 0],
+        "hint": "Ask whether each check is about identity or permission.",
+        "explanation": "Authentication establishes identity. Authorization determines which actions that identity may perform."
+      },
+      {
+        "id": "grant",
+        "section": "Only the access needed",
+        "kind": "match",
+        "title": "Issue a tutor pass",
+        "instruction": "The tutor only needs to read one report. Match each resource to the narrowest suitable rule.",
+        "items": ["Deny access", "Read only", "Check every request"],
+        "slots": [
+          "Assigned report",
+          "Other class files",
+          "When to check access"
+        ],
+        "solution": [1, 0, 2],
+        "hint": "Limit both the action and the set of files. Think about how often to check.",
+        "explanation": "Let the tutor read only the assigned report. Apply that rule on every request and deny unrelated files."
+      }
+    ]
+  },
+  "log-review": {
+    "version": 1,
+    "games": [
+      {
+        "id": "fields",
+        "section": "Find the key fields",
+        "kind": "match",
+        "title": "Label the event",
+        "instruction": "Match each field in this fictional sign-in record to its meaning.",
+        "items": ["mika", "Denied", "08:01 UTC", "Laptop"],
+        "slots": ["Time", "Account", "Device", "Outcome"],
+        "solution": [2, 0, 3, 1],
+        "hint": "A single account can appear on several devices. Keep the actor and the source separate.",
+        "explanation": "The time, account, device and outcome let you compare events without treating all activity by one account as the same device."
+      },
+      {
+        "id": "timeline",
+        "section": "Compare on one clock",
+        "kind": "order",
+        "title": "Rebuild the timeline",
+        "instruction": "Place these same-day events from earliest to latest. Keep the original time labels.",
+        "items": ["A · 10:02 +02:00", "C · 08:05 UTC", "B · 08:01 UTC"],
+        "slots": [],
+        "solution": [2, 0, 1],
+        "hint": "Convert the first record to UTC by subtracting two hours.",
+        "explanation": "A is 08:02 UTC. That places it between B at 08:01 and C at 08:05. Keep the source values alongside the normalized times."
+      }
+    ]
+  },
+  "triage": {
+    "version": 1,
+    "games": [
+      {
+        "id": "signals",
+        "section": "A signal with context",
+        "kind": "collect",
+        "title": "Pin the open questions",
+        "instruction": "Travel is approved. Pin the two events that still need an explanation in this fictional case.",
+        "items": [
+          "Travel on the calendar",
+          "Sign-in from a new device",
+          "Export of sensitive data",
+          "Location matches the trip"
+        ],
+        "slots": [],
+        "solution": [1, 2],
+        "hint": "Travel can account for the location. What else changed?",
+        "explanation": "The new device and the export still need independent checks. A travel record alone cannot explain either event."
+      },
+      {
+        "id": "verify",
+        "section": "Test an explanation",
+        "kind": "sort",
+        "title": "Build the case file",
+        "instruction": "Decide which items help verify the activity and which belong in the response after the user denies it.",
+        "items": [
+          "Check managed inventory",
+          "Escalate with preserved evidence",
+          "Contact the user on a known channel",
+          "Follow the denial playbook"
+        ],
+        "slots": ["Verify activity", "Respond to denial"],
+        "solution": [0, 1, 0, 1],
+        "hint": "Separate gathering context from responding to a confirmed denial.",
+        "explanation": "Check the inventory and ask the user through a known channel. Preserve the event IDs and escalate a denial under the playbook."
+      }
+    ]
+  },
+  "handoff": {
+    "version": 1,
+    "games": [
+      {
+        "id": "window",
+        "section": "Record what changed",
+        "kind": "dial",
+        "title": "Measure the exposure",
+        "instruction": "The link was public from 11:03 to 11:09 UTC. Set the length of the confirmed exposure.",
+        "items": [],
+        "slots": [],
+        "dial": {
+          "min": 0,
+          "max": 15,
+          "unit": "minutes"
+        },
+        "solution": [6],
+        "hint": "Measure elapsed time from the change until the restriction.",
+        "explanation": "The link was public for six minutes. The exposure window alone cannot tell us if anyone downloaded the file."
+      },
+      {
+        "id": "brief",
+        "section": "Name the uncertainty",
+        "kind": "match",
+        "title": "Assemble the handoff",
+        "instruction": "Place each note in the right part of the incident report.",
+        "items": [
+          "Responder restricted the link",
+          "Owner confirmed accidental sharing",
+          "Case lead checks logs by 11:30 UTC",
+          "Did anyone download a copy?"
+        ],
+        "slots": ["Evidence", "Action taken", "Open question", "Next update"],
+        "solution": [1, 0, 3, 2],
+        "hint": "Distinguish what was observed, what was done, what remains unknown and who will follow up.",
+        "explanation": "A clear handoff pairs known facts and actions with an explicit uncertainty, a named owner and an update time."
+      }
+    ]
+  },
+  "scope": {
+    "version": 1,
+    "games": [
+      {
+        "id": "permission",
+        "section": "Permission has boundaries",
+        "kind": "collect",
+        "title": "Pack the review folder",
+        "instruction": "Select the two tasks covered by the library’s signed plan on Tuesday.",
+        "items": [
+          "Review supplied matrix at 13:20 UTC",
+          "Open the live catalog at 14:00 UTC",
+          "Change a student role at 14:15 UTC",
+          "Summarize supplied matrix at 14:30 UTC"
+        ],
+        "slots": [],
+        "solution": [0, 3],
+        "hint": "Check the time, the document source and the ban on changing accounts.",
+        "explanation": "Both document reviews stay within the approved window. The live catalog and account changes remain outside the plan."
+      },
+      {
+        "id": "change",
+        "section": "An unexpected request",
+        "kind": "order",
+        "title": "Handle a scope change",
+        "instruction": "Arrange the steps for a proposal to expand the review. The original work can continue separately.",
+        "items": [
+          "Ask the owner for a revised plan",
+          "Pause the proposed work",
+          "Check the signed revision before starting",
+          "Record the proposed change"
+        ],
+        "slots": [],
+        "solution": [1, 3, 0, 2],
+        "hint": "First keep the new work on hold. Give the owner a written description to consider.",
+        "explanation": "Pause and document the proposal, request a revision and check its written limits before starting any new work."
+      }
+    ]
+  },
+  "boundaries": {
+    "version": 1,
+    "games": [
+      {
+        "id": "actors",
+        "section": "Draw the actors",
+        "kind": "match",
+        "title": "Map the notes service",
+        "instruction": "Match each part of the portal to its responsibility.",
+        "items": ["Private notes store", "Student browser", "Course service"],
+        "slots": ["Requests a note", "Checks ownership", "Holds note records"],
+        "solution": [1, 2, 0],
+        "hint": "The service sits between the person making the request and the stored records.",
+        "explanation": "The browser requests a note. The service checks the signed-in identity against ownership before returning private content."
+      },
+      {
+        "id": "decision",
+        "section": "Follow the decision",
+        "kind": "order",
+        "title": "Trace an allowed read",
+        "instruction": "Follow one permitted request through the model. Order the actions from request to response.",
+        "items": [
+          "Check the owner against the signed-in user",
+          "Return the allowed note",
+          "Receive the requested note ID",
+          "Look up the owner of that note"
+        ],
+        "slots": [],
+        "solution": [2, 3, 0, 1],
+        "hint": "The service needs an owner to compare. It must decide before returning the note.",
+        "explanation": "The note ID identifies the requested record. Only the ownership check with the authenticated user can authorize the response."
+      }
+    ]
+  },
+  "report": {
+    "version": 1,
+    "games": [
+      {
+        "id": "claims",
+        "section": "From observation to impact",
+        "kind": "sort",
+        "title": "Separate facts from claims",
+        "instruction": "Label each statement about the supplied policy table.",
+        "items": [
+          "Reviewers can edit every draft",
+          "An unintended edit could occur",
+          "A reviewer changed a draft yesterday",
+          "The requirement allows assigned reads only"
+        ],
+        "slots": ["Evidence", "Possible impact", "Unsupported claim"],
+        "solution": [0, 1, 2, 0],
+        "hint": "The table shows permissions and requirements. It contains no activity history.",
+        "explanation": "The two policy entries are evidence. Unintended edits are a possible impact. Claiming a specific edit requires another source."
+      },
+      {
+        "id": "fixtures",
+        "section": "Make the fix testable",
+        "kind": "collect",
+        "title": "Choose acceptance checks",
+        "instruction": "Select the three expected results that verify the proposed rule using fictional drafts.",
+        "items": [
+          "Read assigned draft · allow",
+          "Edit assigned draft · allow",
+          "Read unrelated draft · deny",
+          "Edit assigned draft · deny",
+          "Read unrelated draft · allow"
+        ],
+        "slots": [],
+        "solution": [0, 2, 3],
+        "hint": "Include an allowed read and both ways the rule must limit access.",
+        "explanation": "The reviewer can read the assigned draft. Editing it and reading another draft must both be denied. Give all three results to the owner for review."
+      }
+    ]
+  }
+}

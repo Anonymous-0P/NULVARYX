@@ -259,6 +259,14 @@ class Progress(Base):
     __table_args__ = (Index("ix_progress_recency", "user_id", "updated_at"),)
 
 
+class GameStar(Base):
+    __tablename__ = "game_stars"
+    user_id: Mapped[UserKey]
+    lesson_id: Mapped[LessonKey]
+    game: Mapped[str] = mapped_column(String(40), primary_key=True)
+    created_at: Mapped[Created]
+
+
 class Note(Base):
     __tablename__ = "student_notes"
     user_id: Mapped[UserKey]
@@ -290,4 +298,16 @@ class MachineSolve(Base):
     machine: Mapped[str] = mapped_column(String(32), primary_key=True)
     objective: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[Created]
-    __table_args__ = (CheckConstraint("objective IN (1, 2)"),)
+    __table_args__ = (
+        CheckConstraint("objective BETWEEN 1 AND 4", name="machine_solves_objective_check"),
+    )
+
+
+class MachineActivity(Base):
+    __tablename__ = "machine_activity"
+    user_id: Mapped[UserKey]
+    machine: Mapped[str] = mapped_column(String(32), primary_key=True)
+    starts: Mapped[int]
+    submissions: Mapped[int]
+    updated_at: Mapped[Created]
+    __table_args__ = (CheckConstraint("starts >= 0 AND submissions >= 0"),)

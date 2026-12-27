@@ -6,7 +6,6 @@
 }
 .dash-intro h1 {
   font-size: clamp(34px, 3.4vw, 48px);
-  margin-top: 12px;
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
@@ -27,16 +26,26 @@
   color: var(--brand);
 }
 .totals span + span svg {
-  color: var(--warning);
+  color: var(--accent);
 }
 .dash-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) minmax(318px, 1fr);
-  gap: 32px;
+  gap: clamp(32px, 4vw, 64px);
+}
+.study-sidebar .unit.panel {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 23px 0;
+}
+.study-sidebar .unit svg {
+  color: var(--body);
 }
 .next-lesson.path-card {
   padding: 32px;
-  min-height: 250px;
+  min-height: 224px;
   align-items: center;
 }
 .next-lesson.path-card:hover {
@@ -44,20 +53,17 @@
   border-color: var(--strong);
 }
 .next-lesson .path-art {
-  width: 31%;
-  right: 4%;
+  width: min(30%, 200px);
+  right: 6%;
 }
 .next-lesson .stack {
   max-width: 66%;
   gap: 14px;
 }
 .next-lesson .small-label {
-  color: var(--tint);
+  color: var(--body);
   font-weight: 550;
   font-size: 14px;
-}
-[data-theme="light"] .next-lesson .small-label {
-  color: var(--brand);
 }
 .next-lesson h2 {
   font-size: clamp(24px, 2.4vw, 36px);
@@ -136,7 +142,7 @@
   flex-shrink: 0;
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   color: var(--sub);
   font: 13px var(--mono);
 }
@@ -152,9 +158,11 @@
 .unit {
   padding: 24px;
 }
+.unit h2,
 .unit h3 {
   font-size: 18px;
 }
+.unit h2 svg,
 .unit h3 svg {
   width: 19px;
   height: 19px;
@@ -171,6 +179,9 @@
 .unit .text-link {
   margin-top: 12px;
   font-size: 13px;
+}
+.unit progress {
+  margin-top: 14px;
 }
 .week {
   display: grid;
@@ -194,7 +205,7 @@
   width: min(100%, 34px);
   height: 34px;
   background: var(--raised);
-  border-radius: 9px;
+  border-radius: 6px;
   border: 1px solid transparent;
   color: var(--body);
 }
@@ -216,8 +227,8 @@
   color: var(--body);
 }
 .verification {
-  background: var(--soft);
-  border-radius: 14px;
+  background: var(--raised);
+  border-radius: var(--radius);
 }
 @media (max-width: 980px) {
   .dash-grid {
@@ -252,17 +263,18 @@
 }
 @media (max-width: 540px) {
   .next-lesson .stack {
-    max-width: 77%;
+    max-width: 70%;
   }
   .next-lesson .path-art {
     right: 0;
     width: 30%;
-    opacity: 0.75;
+    opacity: 1;
   }
   .path-tabs svg {
     display: none;
   }
   .next-lesson.path-card {
+    min-height: 200px;
     padding: 20px;
   }
   .dash-intro {

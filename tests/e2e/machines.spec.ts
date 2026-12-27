@@ -61,6 +61,11 @@ test("two Linux guests, isolated console, four server-graded flags", async ({
   };
   try {
     await expect(start("Atlas")).toBeDisabled();
+    await page.getByLabel("Difficulty").selectOption("Advanced");
+    await expect(page.getByText("4 of 15 machines")).toBeVisible();
+    await page.getByLabel("Search machines").fill("permissions");
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page.getByText("15 of 15 machines")).toBeVisible();
     await accept.check();
     await layout();
     if (process.env.CAPTURE)
@@ -103,12 +108,23 @@ test("two Linux guests, isolated console, four server-graded flags", async ({
     await expect
       .poll(async () => (await terminal.innerText()).includes("No such file"))
       .toBe(true);
+    await stop();
+    await page.getByLabel("Machine progress").selectOption("In progress");
+    await expect(
+      page.getByText("1 of 15 machines", { exact: true }),
+    ).toBeVisible();
+    await accept.check();
+    await page.getByRole("button", { name: "Continue Atlas" }).click();
+    await expect(command).toBeEnabled({ timeout: 60000 });
+    await expect(page.getByText("Captured", { exact: true })).toHaveCount(1);
+    await submit(first);
+    await expect(page.getByText(/That flag doesn’t match/)).toBeVisible();
     await submit(await extract("cat surveys/MICA/report.txt", 0));
     await expect(page.getByText(/Machine complete/)).toBeVisible();
     await stop();
-    await expect(page.getByText("2 of 4 flags captured")).toBeVisible();
+    await expect(page.getByText("2 of 50 flags captured")).toBeVisible();
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.getByRole("button", { name: "Switch to light mode" }).click();
+    await page.getByRole("button", { name: "Switch to dark mode" }).click();
     await accept.check();
     await layout();
     await start("Relay").click();
@@ -122,14 +138,25 @@ test("two Linux guests, isolated console, four server-graded flags", async ({
     await expect(page.getByText(/Machine complete/)).toBeVisible();
     await stop();
     await page.reload();
-    await expect(page.getByText("4 of 4 flags captured")).toBeVisible();
+    await expect(page.getByText("4 of 50 flags captured")).toBeVisible();
     const progress = await (await page.request.get("/api/v1/progress")).json();
     expect(progress.machine_solves).toHaveLength(4);
+    expect(progress.labs.completed_machines).toBe(2);
+    await page.getByLabel("Machine progress").selectOption("Complete");
+    await expect(
+      page.getByText("2 of 15 machines", { exact: true }),
+    ).toBeVisible();
+    await page.getByText("Capture history").click();
+    await expect(page.locator(".lab-summary li")).toHaveCount(4);
+    await page.goto("/dashboard");
+    await expect(page.getByText("4 of 50 flags captured")).toBeVisible();
+    await expect(page.getByText("2 of 15 machines completed")).toBeVisible();
+    await page.getByRole("link", { name: "Open Labs" }).click();
     await page.route("**/machine-runtime/seabios.bin", (route) =>
       route.fulfill({ status: 200, body: "damaged" }),
     );
     await accept.check();
-    await start("Atlas").click();
+    await page.getByRole("button", { name: "Review Atlas" }).click();
     await expect(
       page.getByText("Machine file verification failed."),
     ).toBeVisible();
@@ -138,7 +165,9 @@ test("two Linux guests, isolated console, four server-graded flags", async ({
     await expect(accept).toBeVisible();
     expect(requests).toEqual([]);
   } finally {
-    await page.request.delete("/api/v1/users/me", {
+    const request = page.request;
+    await page.close();
+    await request.delete("/api/v1/users/me", {
       headers,
       data: { password },
     });

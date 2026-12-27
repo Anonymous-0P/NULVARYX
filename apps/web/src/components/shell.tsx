@@ -41,18 +41,18 @@ import { Brand } from "./brand";
 
 const platform = [
   { name: "Platform overview", url: "/platform", icon: Boxes },
-  { name: "Academy", url: "/academy", icon: GraduationCap },
   { name: "Interactive lessons", url: "/demo", icon: MonitorPlay },
   { name: "Career explorer", url: "/careers", icon: Compass },
   { name: "Cyber range", url: "/range", icon: Waypoints },
   { name: "Universities", url: "/campus", icon: Users },
+  { name: "Community", url: "/community", icon: Users },
+  { name: "Pricing", url: "/pricing", icon: Boxes },
   { name: "Documentation", url: "/docs", icon: BookOpen },
 ];
 const main = [
   { name: "Learning paths", url: "/paths", icon: Map },
+  { name: "Academy", url: "/academy", icon: GraduationCap },
   { name: "Labs", url: "/labs", icon: SquareTerminal },
-  { name: "Community", url: "/community", icon: Users },
-  { name: "Pricing", url: "/pricing", icon: Boxes },
 ];
 const useControls = create<{ open: boolean; setOpen: (open: boolean) => void }>(
   (set) => ({ open: false, setOpen: (open) => set({ open }) }),
@@ -150,7 +150,11 @@ function Header({ light }: { light: boolean }) {
           {main.map((l) => (
             <Link
               className="navlink"
-              aria-current={pathname === l.url ? "page" : undefined}
+              aria-current={
+                pathname === l.url || pathname.startsWith(l.url + "/")
+                  ? "page"
+                  : undefined
+              }
               key={l.url}
               href={l.url}
             >
@@ -159,6 +163,16 @@ function Header({ light }: { light: boolean }) {
           ))}
         </nav>
         <div className="nav-actions">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="quick-search"
+            aria-label="Search pages and lessons"
+            title="Search (Ctrl or ⌘ + K)"
+            onClick={() => setOpen(true)}
+          >
+            <Search />
+          </Button>
           <Button
             variant="ghost"
             size="icon"

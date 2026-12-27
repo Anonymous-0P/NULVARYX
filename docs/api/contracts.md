@@ -2,6 +2,8 @@
 
 Base path `/api/v1`. JSON bodies, opaque HTTP-only session cookie, exact browser Origin and `X-Nulvaryx: 1` on all unsafe methods. No bearer tokens in local storage. Private responses are uncacheable. Anonymous access is explicit. The generated OpenAPI schemas are the field-level reference. Errors use a detail field, HTTP 401 for sign-in, 403 for policy, 404 for absent resources, 409 for conflicts, 422 for invalid input and 429 for throttling.
 
+The web layout reads the optional `nx_theme` cookie for presentation only. Neither theme selection nor client-side catalog filtering changes authorization or grading.
+
 | Route family | Contract | Access |
 | --- | --- | --- |
 | GET health | Database readiness | Public |
@@ -13,8 +15,10 @@ Base path `/api/v1`. JSON bodies, opaque HTTP-only session cookie, exact browser
 | PUT users/me/profile | Validated experience, preferences and selected path → new active enrollment | Session owner |
 | DELETE users/me | Password-confirmed account deletion | Session owner |
 | GET learning-paths, courses, modules, lessons, visualizations | Ordered published projections without assessment keys | Public |
-| GET progress | Current path, saved records, completion evidence, recent activity and machine_solves | Session owner |
-| GET machines | Enabled state, server clock, session duration, current assignment or null, solved objectives | Student permission |
+| GET progress | Current path, saved records, completion evidence, recent activity, stars, game_counts, machine_solves and labs | Session owner |
+| POST lessons/{key}/games/{game_id} | Validate a practice board and return feedback. First signed-in solve earns a star. | Public practice or session owner for saving |
+| GET machines/catalog | Machine names, IDs, difficulty, topics, briefs and challenge titles with hints | Public |
+| GET machines | Enabled state, server clock, session duration, current assignment or null, solves and labs | Student permission |
 | POST machines/start | Machine slug and policy acceptance → new assignment | Student permission |
 | POST machines/{run_id}/boot | Empty JSON object → private Linux initramfs, application/octet-stream | Student and owner |
 | POST machines/{run_id}/flags | A single flag → matched objective or null and newly_solved | Student and owner |
@@ -32,13 +36,25 @@ Admin account and inbox pages contain up to 10 records. Audit pages contain up t
 
 Notes are plain text up to 5,000 characters. Empty text removes a note. A missing field leaves its value alone. A lesson visit can save an empty object. The TCP model persists steps 0 to 3 and a pair of allowed starting values. A quiz request maps every question ID to exactly one option ID. Answers from another question or lesson are rejected. The response returns earned points and hints for missed items.
 
+## Concept games
+
+`GET lessons/{key}` includes `games` in section order. Each board supplies `id`, `section`, `kind`, `title`, `instruction`, `items`, `slots` and an optional `dial` with inclusive `min`, `max` and `unit`. The API withholds grading data.
+
+Send `moves` as one to eight integers and `save` as a required boolean. Use zero-based indices into the original arrays even after shuffling the display. A match maps each slot to one unique item. An order lists all items chronologically. A sort assigns one slot to each item with reuse allowed. A collection is a nonempty proper subset of distinct items in any order. A dial takes a single integer in range. Reject unknown fields, malformed moves and unpublished games. Throttle at 120 submissions per minute per account or anonymous peer.
+
+The result has `solved`, `awarded` and `feedback`. A miss gives a hint and a solve gives an explanation. Practice with `save=false` never changes learner records. Saving requires a valid session and returns 401 on expiry. Replays cannot earn duplicate stars. `GET progress` returns `game_counts` by published lesson and `stars` with `lesson_id`, `game` and `created_at` for the current account and available boards. Only quizzes affect XP, streaks and lesson completion.
+
 Later groups require a specific permission model, migrations, schemas and integration tests before routing. Never advertise a ready machine from a catalog record. Future WebSocket channels require an authorized short-lived subscription, server revalidation and explicit revocation.
 
 ## Local machine practice
 
-All five routes require the current principal to hold `machines.use`. Start accepts `{"machine":"atlas","accept_policy":true}` or the same request for `relay`. Only one assignment per account may be active. The response contains its ID, machine and UTC expiry. A start reserves 20 minutes. The browser displays Running only after receiving a real guest prompt. Boot can repeat within the same assignment. It returns a private gzip-compressed newc archive and never takes commands, URLs or guest paths.
+`GET machines/catalog` returns an ordered array of 15 machines with `id`, `name`, `level`, `topic`, `brief` and `objectives`. Each objective is a `[title, hint]` pair. Index from one when matching credit. Public data excludes record references, guest files, flags and user activity. A catalog entry does not imply permission to start it.
 
-Submit `{"flag":"…"}` with 1–100 characters. Comparison trims surrounding whitespace and remains case-sensitive. Incorrect values return `objective: null` and `newly_solved: false`. A correct submission identifies objective 1 or 2 and grants credit once per account, machine and objective, including across restarts. Both `machines.solves` and `progress.machine_solves` include only the machine slug, objective number and first credit timestamp. No lesson XP is added.
+The five other machine routes require `machines.use`. Start accepts `{"machine":"atlas","accept_policy":true}` with any current catalog ID. Unknown IDs produce 422. Only one assignment per account may be active. The response contains its ID, machine and UTC expiry. A start reserves 20 minutes. The browser displays Running only after receiving a real guest prompt. Boot can repeat within the same assignment. It returns a private gzip-compressed newc archive and never takes commands, URLs or guest paths.
+
+Submit `{"flag":"…"}` with 1–100 characters. Comparison trims surrounding whitespace and remains case-sensitive. Incorrect values return `objective: null` and `newly_solved: false`. A correct submission identifies an objective from 1 through that machine's challenge count (two to four). Credit is granted once per account, machine and objective, including across restarts. Both `machines.solves` and `progress.machine_solves` include only the machine slug, objective number and first credit timestamp, oldest first. No lesson XP is added.
+
+Both state and progress return `labs` with `total_flags` (50), `total_machines` (15), `completed_machines` and `activity`. A machine is complete when the learner has credit for every challenge. Activity is scoped to the session owner and ordered by `updated_at` descending. Each row contains `machine`, `starts`, `submissions` and `updated_at`. A start counts when an assignment is issued. Every graded submission counts, including misses and repeats. Denied requests and reboots do not count. Counters begin at revision 0006. Existing credit still counts toward completion even without an activity row.
 
 Missing and foreign assignments return 404. Expiry and concurrent start conflicts return 409. Disabled deployments reject start, boot and grade with 403. Stop remains available for an active assignment. Limits per user are 12 start attempts in five minutes, 12 boots per minute and 20 submissions per minute. Treat boot responses as private and never log flag bodies.
 

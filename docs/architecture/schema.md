@@ -29,9 +29,12 @@ erDiagram
   users ||--o{ quiz_attempts : submits
   users ||--o| machine_runs : reserves
   users ||--o{ machine_solves : earns
+  users ||--o{ machine_activity : attempts
   quiz_attempts ||--|{ quiz_responses : records
   users ||--o{ lesson_progress : earns
   lessons ||--o{ lesson_progress : tracks
+  users ||--o{ game_stars : earns
+  lessons ||--o{ game_stars : groups
   users ||--o{ bookmarks : saves
   lessons ||--o{ bookmarks : marked
   users ||--o{ student_notes : writes
@@ -44,6 +47,10 @@ Profile → current path is optional before onboarding. Enrollment, lesson progr
 ## Browser machine records
 
 Revision 0004 uses the owner as the primary key of `machine_runs` and a unique random ID as its public handle. The private random seed reproduces the same exercise during a timed assignment. Start serializes on the user row and grading and stop lock the owned run. Expiry is indexed for pruning. `machine_solves` has a composite primary key across owner, machine and objective. Conflicting inserts preserve the original credit timestamp. No submitted text or command history is stored. Both tables cascade on account deletion.
+
+Revision 0006 widens the objective constraint to 1–4 and adds `machine_activity`, keyed by owner and machine. Start and grade transactions increment counters atomically and set the most recent activity time. No historical counts are inferred. Deletion cascades to these rows. Completion and totals derive from the validated catalog and first credits. Keep machine identifiers and objective order stable across deployments.
+
+Revision 0007 adds `game_stars`. The composite primary key covers learner, lesson and stable game ID. A first solve inserts a timestamp and touches lesson recency in one transaction. Conflicting inserts preserve the first timestamp. Both foreign keys cascade on deletion. Moves and failed attempts are discarded. Counts include only available games in published revisions. Shared lessons retain credit across paths.
 
 ## Planned extensions by aggregate
 

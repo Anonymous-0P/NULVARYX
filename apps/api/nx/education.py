@@ -1,17 +1,20 @@
 from collections import Counter, defaultdict
 from datetime import timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from .machines import credits
+from .games import GameResult, GameTurn, games_for
+from .machines import lab_progress
 from .models import (
     Answer,
     Attempt,
     Bookmark,
     Course,
     Enrollment,
+    GameStar,
     Lesson,
     LessonVersion,
     Module,
@@ -22,6 +25,7 @@ from .models import (
     Profile,
     Progress,
     Question,
+    User,
 )
 from .schemas import (
     Choice,
@@ -36,11 +40,12 @@ from .schemas import (
     Prompt,
     Record,
     Result,
+    Star,
     State,
     Submit,
     Summary,
 )
-from .security import DB, Input, Me, Message, Person, limit, now, person
+from .security import DB, Input, Me, Message, Person, limit, now, optional_user, person
 
 router = APIRouter(tags=["Academy"])
 published = Lesson.published.is_(True)
@@ -127,7 +132,10 @@ def article(key: str, db: DB) -> LessonView:
         for q in db.scalars(select(Question).where(Question.quiz_id == key).order_by(Question.id))
     ]
     return LessonView(
-        **Summary.model_validate(lesson).model_dump(), content=version.content, questions=prompts
+        **Summary.model_validate(lesson).model_dump(),
+        content=version.content,
+        questions=prompts,
+        games=[g.public() for g in games_for(key, lesson.version)],
     )
 
 
@@ -237,8 +245,23 @@ def dashboard(db: DB, user: Me) -> Dashboard:
         Day(date=d.isoformat(), completions=completed[d], attempts=attempts.get(d, 0))
         for d in (today - timedelta(days=i) for i in range(6, -1, -1))
     ]
+    solves, labs = lab_progress(db, user.id)
+    available = {
+        key: {g.id for g in games_for(key, version)}
+        for key, version in db.execute(select(Lesson.id, Lesson.version).where(published))
+    }
+    stars = [
+        Star.model_validate(row)
+        for row in db.scalars(
+            select(GameStar).where(GameStar.user_id == user.id).order_by(GameStar.created_at)
+        )
+        if row.game in available.get(row.lesson_id, set())
+    ]
     return Dashboard(
-        machine_solves=credits(db, user.id),
+        stars=stars,
+        game_counts={key: len(ids) for key, ids in available.items()},
+        machine_solves=solves,
+        labs=labs,
         profile=ProfileData.model_validate(profile) if profile else None,
         records=records,
         notes=notes,
@@ -260,6 +283,45 @@ def touch(db: DB, owner: str, key: str, state: State | None = None):
         insert(Progress)
         .values(user_id=owner, lesson_id=key, **changes)
         .on_conflict_do_update(index_elements=["user_id", "lesson_id"], set_=changes)
+    )
+
+
+@router.post("/lessons/{key}/games/{game_id}")
+def play(
+    key: str,
+    game_id: str,
+    body: GameTurn,
+    request: Request,
+    db: DB,
+    user: Annotated[User | None, Depends(optional_user)],
+) -> GameResult:
+    if body.save and not user:
+        raise HTTPException(401, "Sign in again to save your star.")
+    peer = request.client.host if request.client else "local"
+    limit(db, "game:" + (user.id if user else "guest:" + peer), 120, 60)
+    lesson = lookup(db, key)
+    game = next((g for g in games_for(key, lesson.version) if g.id == game_id), None)
+    if not game:
+        raise HTTPException(404, "Game unavailable.")
+    if not game.accepts(body.moves):
+        raise HTTPException(422, "Complete the board before checking it.")
+    solved = game.solved(body.moves)
+    awarded = False
+    if solved and body.save and user:
+        awarded = (
+            db.scalar(
+                insert(GameStar)
+                .values(user_id=user.id, lesson_id=key, game=game.id)
+                .on_conflict_do_nothing()
+                .returning(GameStar.game)
+            )
+            is not None
+        )
+        if awarded:
+            touch(db, user.id, key)
+        db.commit()
+    return GameResult(
+        solved=solved, awarded=awarded, feedback=game.explanation if solved else game.hint
     )
 
 

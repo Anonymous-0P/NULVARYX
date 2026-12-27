@@ -2,71 +2,33 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import {
-  ArrowRight,
   Check,
   CircleCheck,
   Clock3,
   Flag,
-  FolderSearch,
-  ListFilter,
-  Play,
-  ShieldCheck,
   Square,
   SquareTerminal,
-  WifiOff,
 } from "lucide-react";
 import { Button, Loading, Problem } from "@shared/ui/primitives";
-import { api, errorText, useMe, type Progress } from "@/lib/api";
+import {
+  api,
+  errorText,
+  useMe,
+  useData,
+  type Progress,
+  type LabMachine as Machine,
+} from "@/lib/api";
 import { MachineConsole } from "./machine-console";
+import { LabCatalog } from "./lab-catalog";
 
-const catalog = [
-  {
-    id: "atlas",
-    name: "Atlas",
-    icon: FolderSearch,
-    topic: "File discovery",
-    brief:
-      "Find a hidden shift handoff and follow its directions to the approved survey report.",
-    objectives: [
-      [
-        "Shift receipt",
-        "Run ls -a in /case to include hidden names. Use cat followed by a filename to read it.",
-      ],
-      [
-        "Survey receipt",
-        "Use ls surveys to list the folders. Read the report in the folder named by the handoff.",
-      ],
-    ],
-  },
-  {
-    id: "relay",
-    name: "Relay",
-    icon: ListFilter,
-    topic: "Log correlation",
-    brief:
-      "Trace a successful delivery across two logs. Match the job ID to find its audit proof.",
-    objectives: [
-      [
-        "Delivery receipt",
-        "Use grep delivered dispatch.log to filter for the successful job.",
-      ],
-      [
-        "Audit proof",
-        "Search audit.log for the same job ID with grep. Check the number on the matching line.",
-      ],
-    ],
-  },
-];
-
-type Machine = (typeof catalog)[number];
 type Run = { id: string; machine: string; expires_at: string };
-type Status = {
+export type MachineStatus = {
   enabled: boolean;
   minutes: number;
   server_time: string;
   active: Run | null;
+  labs: Progress["labs"];
   solves: Progress["machine_solves"];
 };
 type Grade = { objective: number | null; newly_solved: boolean };
@@ -78,11 +40,13 @@ function Brief({
   refresh,
   flag,
   setFlag,
+  review,
 }: {
   machine: Machine;
   solved: number[];
   id: string;
   refresh: () => void;
+  review: boolean;
   flag: string;
   setFlag: (value: string) => void;
 }) {
@@ -90,6 +54,8 @@ function Brief({
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const cache = useQueryClient();
+  const complete = solved.length === machine.objectives.length;
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (pending || !flag.trim()) return;
@@ -100,6 +66,7 @@ function Brief({
       const result = await api<Grade>("machines/" + id + "/flags", "POST", {
         flag: flag.trim(),
       });
+      void cache.invalidateQueries({ queryKey: ["progress"] });
       if (result.objective === null) {
         setError(
           "That flag doesn’t match. Check the clue and copy the full value, including braces.",
@@ -110,8 +77,6 @@ function Brief({
           label + (result.newly_solved ? " accepted." : " already captured."),
         );
         setFlag("");
-        if (result.newly_solved)
-          void cache.invalidateQueries({ queryKey: ["progress"] });
         refresh();
       }
     } catch (e) {
@@ -126,7 +91,9 @@ function Brief({
     <section className="lab-brief panel">
       <div className="split">
         <h2>Find the flags</h2>
-        <span className="mono">{solved.length} / 2</span>
+        <span className="mono">
+          {solved.length} / {machine.objectives.length}
+        </span>
       </div>
       <p>{machine.brief}</p>
       <ol>
@@ -143,7 +110,7 @@ function Brief({
                 <strong>{name}</strong>
                 {done && <span className="success">Captured</span>}
               </div>
-              {!done && (
+              {(!done || review) && (
                 <details>
                   <summary>Show hint</summary>
                   <p>{hint}</p>
@@ -153,11 +120,13 @@ function Brief({
           );
         })}
       </ol>
-      {solved.length === 2 ? (
+      {complete && (
         <p role="status" className="notice">
-          <Check size={18} /> Machine complete. Both flags saved.
+          <Check size={18} /> Machine complete. All {machine.objectives.length}{" "}
+          flags saved.
         </p>
-      ) : (
+      )}
+      {(!complete || review) && (
         <form onSubmit={submit}>
           <label className="field">
             Flag
@@ -202,7 +171,7 @@ function Session({
 }: {
   run: Run;
   machine: Machine;
-  state: Status;
+  state: MachineStatus;
   checkedAt: number;
   refresh: () => void;
   stop: () => void;
@@ -210,6 +179,9 @@ function Session({
 }) {
   const deadline =
     checkedAt + Date.parse(run.expires_at) - Date.parse(state.server_time);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const [time, setTime] = useState(() => Date.now());
   const [flag, setFlag] = useState("");
   const seconds = Math.max(0, Math.ceil((deadline - time) / 1000));
@@ -224,6 +196,7 @@ function Session({
   const solved = state.solves
     .filter((s) => s.machine === run.machine)
     .map((s) => s.objective);
+  const [review] = useState(solved.length === machine.objectives.length);
   function selectFlag(value: string) {
     setFlag(value);
     document.getElementById("lab-flag")?.focus();
@@ -258,13 +231,18 @@ function Session({
           <div className="lab-workspace">
             <MachineConsole
               id={run.id}
-              selectFlag={solved.length < 2 ? selectFlag : undefined}
+              selectFlag={
+                review || solved.length < machine.objectives.length
+                  ? selectFlag
+                  : undefined
+              }
             />
             <Brief
               machine={machine}
               solved={solved}
               id={run.id}
               refresh={refresh}
+              review={review}
               flag={flag}
               setFlag={setFlag}
             />
@@ -284,9 +262,11 @@ function Session({
 
 export function Machines() {
   const me = useMe();
+  const cache = useQueryClient();
+  const catalog = useData<Machine[]>("machines/catalog");
   const { data, dataUpdatedAt, error, refetch } = useQuery({
     queryKey: ["machines", me.data?.id],
-    queryFn: () => api<Status>("machines"),
+    queryFn: () => api<MachineStatus>("machines"),
     enabled: !!me.data,
     refetchInterval: (q) => (q.state.data?.active ? 15000 : false),
     refetchIntervalInBackground: true,
@@ -294,13 +274,12 @@ export function Machines() {
     gcTime: 0,
     retry: false,
   });
-  const [accepted, setAccepted] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
   const run = data?.active;
-  const active = catalog.find((item) => item.id === run?.machine);
+  const active = catalog.data?.find((item) => item.id === run?.machine);
 
-  async function change(machine?: Machine) {
+  async function change(machine?: Machine, accepted = false) {
     setPending(true);
     setProblem("");
     try {
@@ -309,10 +288,11 @@ export function Machines() {
           machine: machine.id,
           accept_policy: accepted,
         });
+        void cache.invalidateQueries({ queryKey: ["progress"] });
       } else if (run) {
         await api("machines/" + run.id, "DELETE");
       }
-      setAccepted(false);
+      window.scrollTo(0, 0);
     } catch (e) {
       setProblem(errorText(e));
     } finally {
@@ -337,119 +317,33 @@ export function Machines() {
       </>
     );
 
-  return (
-    <>
-      <div className="lab-heading">
-        <div className="eyebrow">
-          <SquareTerminal size={17} /> NULVARYX Labs
-        </div>
+  const failure = me.error ?? catalog.error ?? error;
+  if (failure || !catalog.data || me.isPending || (me.data && !data))
+    return (
+      <div className="stack">
         <h1>Linux machines</h1>
-        <p>
-          Boot a Linux VM in this tab. Follow the clues in its terminal and
-          submit the flags you find.
-        </p>
-        <div className="lab-specs">
-          <span>
-            <Clock3 size={15} /> {data?.minutes ?? 20} minutes per session
-          </span>
-          <span>
-            <WifiOff size={15} /> No guest network
-          </span>
-          <span>
-            <Flag size={15} />{" "}
-            {data
-              ? data.solves.length + " of 4 flags captured"
-              : "2 flags per machine"}
-          </span>
-        </div>
+        {failure ? (
+          <Problem
+            text={errorText(failure)}
+            retry={() => {
+              if (me.error) void me.refetch();
+              if (catalog.error) void catalog.refetch();
+              if (error) void refetch();
+            }}
+          />
+        ) : (
+          <Loading label="Loading the lab catalog..." />
+        )}
       </div>
-      {error || me.error ? (
-        <Problem
-          text={errorText(error ?? me.error)}
-          retry={() => (me.error ? me.refetch() : refetch())}
-        />
-      ) : me.isPending || (me.data && !data) ? (
-        <Loading label="Checking machine access…" />
-      ) : (
-        <>
-          {!me.data ? (
-            <div className="lab-access split">
-              <span>Sign in to start a machine and save your flags.</span>
-              <Button asChild>
-                <Link href="/login?next=labs">
-                  Log in to Labs <ArrowRight size={15} />
-                </Link>
-              </Button>
-            </div>
-          ) : !data?.enabled ? (
-            <p role="status">
-              Machines are disabled on this installation. Guided practice is
-              available below.
-            </p>
-          ) : (
-            <label className="lab-access check-line">
-              <input
-                type="checkbox"
-                checked={accepted}
-                onChange={(e) => setAccepted(e.target.checked)}
-              />
-              <span>
-                I’ll work only inside my assigned VM and follow the{" "}
-                <Link href="/acceptable-use" target="_blank">
-                  acceptable use policy
-                </Link>
-                .
-              </span>
-            </label>
-          )}
-          {problem && <Problem text={problem} />}
-          <div className="lab-catalog">
-            {catalog.map((item) => {
-              const count =
-                data?.solves.filter((s) => s.machine === item.id).length ?? 0;
-              return (
-                <article
-                  key={item.id}
-                  className={"machine-card panel " + item.id}
-                >
-                  <div className="machine-icon">
-                    <item.icon size={33} strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <div className="mono">{item.topic}</div>
-                    <h2>{item.name}</h2>
-                    <p>{item.brief}</p>
-                  </div>
-                  {data?.enabled && !error && (
-                    <div className="machine-launch">
-                      <span className={count === 2 ? "passed" : "mono"}>
-                        {count === 2 ? (
-                          <>
-                            <CircleCheck size={15} /> Complete
-                          </>
-                        ) : (
-                          count + " / 2 flags"
-                        )}
-                      </span>
-                      <Button
-                        disabled={pending || !accepted}
-                        onClick={() => change(item)}
-                      >
-                        <Play size={14} /> Start {item.name}
-                      </Button>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-          <p className="fine row lab-boundary">
-            <ShieldCheck size={17} />
-            Each machine uses 128 MB of guest memory and a temporary filesystem.
-            Only submitted flags go to the grader.
-          </p>
-        </>
-      )}
-    </>
+    );
+  return (
+    <LabCatalog
+      key={me.data?.id ?? "guest"}
+      items={catalog.data}
+      state={data}
+      pending={pending}
+      error={problem}
+      start={change}
+    />
   );
 }

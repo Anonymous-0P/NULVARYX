@@ -5,9 +5,13 @@ test("network, command palette, catalog search, careers and theme", async ({
   page,
 }) => {
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("link", { name: "Open lesson" })).toBeVisible();
   await page.getByRole("button", { name: "Close details" }).click();
+  await expect(
+    page.getByRole("button", { name: "Learn", exact: true }),
+  ).toBeFocused();
   await page.keyboard.press("Control+k");
   await page
     .getByRole("textbox", { name: "Search pages and lessons" })
@@ -32,10 +36,50 @@ test("network, command palette, catalog search, careers and theme", async ({
   await expect(
     page.getByRole("heading", { name: "Ethical Hacking" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.getByRole("button", { name: "Search pages and lessons" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Academy" })
+    .click();
+  await expect(page).toHaveURL(/academy$/);
+});
+
+test("globe shortcuts and machine details work with a keyboard on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const node = page.getByRole("button", { name: "Practice", exact: true });
+  await node.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Try the model" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(node).toBeFocused();
+  await page.getByRole("link", { name: "Browse Labs" }).click();
+  await page.getByLabel("Search machines").fill("archive recovery");
+  await expect(
+    page.getByText("1 of 15 machines", { exact: true }),
+  ).toBeVisible();
+  const quarry = page
+    .locator(".machine-row summary")
+    .filter({ hasText: "Quarry" });
+  await quarry.press("Enter");
+  await expect(
+    page.getByText("Archive manifest", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".machine-challenges li")).toHaveCount(3);
+  await quarry.press("Space");
+  await expect(
+    page.getByText("Archive manifest", { exact: true }),
+  ).toBeHidden();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator(".machine-row")).toHaveCount(15);
 });
 
 test("TCP model controls recalculate both streams", async ({ page }) => {
@@ -131,6 +175,8 @@ test("WCAG automated checks in both themes", async ({ page }) => {
     "/demo",
     "/learn/tcp-handshake",
     "/academy",
+    "/labs",
+    "/paths",
   ]) {
     await page.goto(url);
     await expect(page.locator("h1").first()).toBeVisible();

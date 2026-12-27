@@ -2,11 +2,15 @@ import gzip
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from hashlib import sha256
+from string import ascii_lowercase
 
+import pytest
 from nx.db import SessionLocal, settings
 from nx.guest import records
-from nx.models import Audit, MachineRun, MachineSolve, User, UserRole
+from nx.lab_catalog import CASES, Case
+from nx.models import Audit, MachineActivity, MachineRun, MachineSolve, User, UserRole
 from nx.security import COOKIE, now
+from pydantic import ValidationError
 from sqlalchemy import delete, select
 from test_academy import account, browser, pword
 
@@ -24,6 +28,70 @@ def proofs(user):
     with SessionLocal() as db:
         run = db.get(MachineRun, user["id"])
         return ["NX{" + sha256(line.encode()).hexdigest()[:20] + "}" for line in records(run)]
+
+
+def test_catalog_is_public_and_excludes_private_records():
+    response = browser().get("machines/catalog")
+    assert response.status_code == 200
+    public = response.json()
+    assert len(public) == len(CASES) == 15
+    assert sum(len(item["objectives"]) for item in public) == 50
+    assert {item["id"] for item in public} == set(CASES)
+    assert {item["level"] for item in public} == {"Beginner", "Intermediate", "Advanced"}
+    for item in public:
+        assert set(item) == {"id", "name", "level", "brief", "topic", "objectives"}
+        case = CASES[item["id"]]
+        assert item["objectives"] == [[title, hint] for _, title, hint in case.objectives]
+    assert "NX{" not in response.text and "@" not in response.text
+
+
+def test_case_validation_rejects_ambiguous_or_unsafe_guest_files():
+    original = CASES["atlas"].model_dump()
+    for extra in (
+        {"../init": "outside"},
+        {"dir//file": "ambiguous"},
+        {"README/more": "reserved"},
+        {"surveys": "collision"},
+        {"duplicate": "@c@"},
+    ):
+        with pytest.raises(ValidationError):
+            Case.model_validate({**original, "files": {**original["files"], **extra}})
+    with pytest.raises(ValidationError):
+        Case.model_validate({**original, "objectives": [original["objectives"][0]] * 2})
+
+
+def test_all_objectives_and_private_activity_across_sessions(monkeypatch):
+    client, user = account()
+    stranger, _ = account()
+    for i, (slug, case) in enumerate(CASES.items()):
+        # Advance rate windows without removing any access or quota checks.
+        monkeypatch.setattr("nx.security.time", lambda i=i: 10000 + i * 300)
+        url = launch(client, slug)
+        media = gzip.decompress(client.post(url + "/boot", json={}).content)
+        assert case.brief.encode() in media
+        candidates = proofs(user)
+        for number, (slot, _, _) in enumerate(case.objectives, 1):
+            flag = candidates[ascii_lowercase.index(slot)]
+            assert flag.encode() not in media
+            assert client.post(url + "/flags", json={"flag": flag}).json() == {
+                "objective": number,
+                "newly_solved": True,
+            }
+        assert client.request("DELETE", url, json={}).status_code == 200
+    state = client.get("machines").json()
+    assert state["active"] is None
+    assert len(state["solves"]) == state["labs"]["total_flags"] == 50
+    assert state["labs"]["completed_machines"] == state["labs"]["total_machines"] == 15
+    activity = state["labs"]["activity"]
+    assert len(activity) == 15
+    for entry in activity:
+        assert set(entry) == {"machine", "starts", "submissions", "updated_at"}
+        assert entry["starts"] == 1
+        assert entry["submissions"] == len(CASES[entry["machine"]].objectives)
+    progress = client.get("progress").json()
+    assert progress["labs"] == state["labs"] and progress["xp"] == 0
+    assert stranger.get("progress").json()["labs"]["activity"] == []
+    assert stranger.get("machines").json()["labs"]["completed_machines"] == 0
 
 
 def test_origin_permission_policy_and_disabled_machines(monkeypatch):
@@ -96,10 +164,14 @@ def test_private_boot_cross_account_and_replay():
     )
     assert other.get("progress").json()["machine_solves"] == []
     assert owner.get("progress").json()["xp"] == 0
+    stats = owner.get("machines").json()["labs"]["activity"]
+    assert len(stats) == 1
+    assert stats[0]["starts"] == 2 and stats[0]["submissions"] == 5
     assert owner.request("DELETE", "users/me", json={"password": pword}).status_code == 200
     with SessionLocal() as db:
         assert db.get(MachineRun, user["id"]) is None
         assert not db.scalar(select(MachineSolve).where(MachineSolve.user_id == user["id"]))
+        assert not db.scalar(select(MachineActivity).where(MachineActivity.user_id == user["id"]))
         assert all(shift not in (row.subject or "") for row in db.scalars(select(Audit)))
 
 
@@ -144,3 +216,5 @@ def test_concurrent_launch_and_duplicate_flag_credit():
     assert len(client.get("machines").json()["solves"]) == 1
     assert client.post(url, json={"flag": proofs(user)[3]}).json()["objective"] == 2
     assert len(client.get("machines").json()["solves"]) == 2
+    stats = client.get("progress").json()["labs"]["activity"][0]
+    assert stats["starts"] == 1 and stats["submissions"] == 4

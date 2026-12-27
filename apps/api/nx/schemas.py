@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
+from .games import GameBoard
 from .security import Input
 
 
@@ -72,6 +73,7 @@ class Prompt(BaseModel):
 
 class LessonView(Summary):
     content: Content
+    games: list[GameBoard]
     questions: list[Prompt]
 
 
@@ -138,10 +140,33 @@ class MachineCredit(ORM):
     created_at: datetime
 
 
+class LabActivity(ORM):
+    machine: str
+    starts: int
+    submissions: int
+    updated_at: datetime
+
+
+class LabProgress(BaseModel):
+    total_flags: int
+    total_machines: int
+    completed_machines: int
+    activity: list[LabActivity]
+
+
+class Star(ORM):
+    lesson_id: str
+    game: str
+    created_at: datetime
+
+
 class Dashboard(BaseModel):
+    stars: list[Star]
+    game_counts: dict[str, int]
     profile: ProfileData | None
     records: list[Record]
     machine_solves: list[MachineCredit]
+    labs: LabProgress
     bookmarks: list[str]
     notes: dict[str, str]
     week: list[Day]

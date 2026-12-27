@@ -34,16 +34,25 @@ export async function googleToken(config: FirebaseOptions) {
     if (code === "auth/account-exists-with-different-credential")
       throw new Error("Use your existing sign-in method for this email.");
     const messages: Record<string, string> = {
-      "auth/unauthorized-domain": "This address is not authorized for Google sign-in. Open the app on localhost.",
-      "auth/operation-not-allowed": "Google sign-in is disabled in Firebase Authentication.",
-      "auth/network-request-failed": "The browser could not reach Firebase. Check your connection and browser privacy settings.",
-      "auth/web-storage-unsupported": "Allow browser storage for this site and Firebase, then try again.",
+      "auth/unauthorized-domain":
+        "This address is not authorized for Google sign-in. Open the app on localhost.",
+      "auth/operation-not-allowed":
+        "Google sign-in is disabled in Firebase Authentication.",
+      "auth/network-request-failed":
+        "The browser could not reach Firebase. Check your connection and browser privacy settings.",
+      "auth/web-storage-unsupported":
+        "Allow browser storage for this site and Firebase, then try again.",
       "auth/user-disabled": "This account has been disabled.",
-      "auth/too-many-requests": "Too many sign-in attempts. Wait a few minutes and try again.",
-      "auth/cancelled-popup-request": "Another Google sign-in window was opened. Try again in one tab.",
+      "auth/too-many-requests":
+        "Too many sign-in attempts. Wait a few minutes and try again.",
+      "auth/cancelled-popup-request":
+        "Another Google sign-in window was opened. Try again in one tab.",
     };
     const reason = code && /^auth\/[a-z-]{1,60}$/.test(code) ? code : "unknown";
-    throw new Error(messages[reason] ?? `Google sign-in failed (${reason}). Please try again.`);
+    throw new Error(
+      messages[reason] ??
+        `Google sign-in failed (${reason}). Please try again.`,
+    );
   } finally {
     await signOut(auth);
   }

@@ -28,7 +28,18 @@ export interface Course {
   level: number;
   lessons: Summary[];
 }
+export interface GameBoard {
+  id: string;
+  section: string;
+  kind: "match" | "order" | "sort" | "collect" | "dial";
+  title: string;
+  instruction: string;
+  items: string[];
+  slots: string[];
+  dial: { min: number; max: number; unit: string } | null;
+}
 export interface Lesson extends Summary {
+  games: GameBoard[];
   content: {
     objective: string;
     prerequisite: string;
@@ -57,8 +68,29 @@ export interface Profile {
   placement: number | null;
   path_id: string;
 }
+export type LabMachine = {
+  id: string;
+  name: string;
+  level: "Beginner" | "Intermediate" | "Advanced";
+  topic: string;
+  brief: string;
+  objectives: [string, string][];
+};
 export interface Progress {
+  stars: { lesson_id: string; game: string; created_at: string }[];
+  game_counts: Record<string, number>;
   profile: Profile | null;
+  labs: {
+    total_flags: number;
+    total_machines: number;
+    completed_machines: number;
+    activity: {
+      machine: string;
+      starts: number;
+      submissions: number;
+      updated_at: string;
+    }[];
+  };
   machine_solves: { machine: string; objective: number; created_at: string }[];
   records: {
     lesson_id: string;

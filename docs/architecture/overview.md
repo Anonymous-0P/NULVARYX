@@ -13,6 +13,7 @@ flowchart LR
   A -->|local development only| M[Private mail spool]
   S[Migration + publisher CLI] --> D
   C[Reviewed course files] --> S
+  C -->|versioned practice boards and private grading| A
 ```
 
 * Keep identity, catalog, assessment and administration modules together. The API authenticates every private request, resolves permissions and computes progress. Never treat a Next route, a button or a client cache as an authorization boundary.
@@ -22,6 +23,8 @@ flowchart LR
 * Defer caches and job brokers until there is an asynchronous workload. Keep inactive products out of executable code and explain availability at the point of use. Add shared packages and services as they gain a real consumer. No VM, container socket, paid API, AI model or cloud account is required to learn.
 
 ## Browser machines
+
+The API validates 15 private case definitions on startup and projects names, levels, topics, briefs and hints for browsing. Each machine uses the same Linux runtime with its own files and setup. The learner's identity and assignment determine which private exercise data can be issued. First credits and activity are stored separately from temporary assignments, so restarting a machine cannot erase progress or duplicate credit.
 
 The browser verifies a pinned kernel, firmware and emulator binary before transferring them and a per-run [initramfs](https://docs.kernel.org/driver-api/early-userspace/buffer-format.html) to a dedicated worker. [v86](https://github.com/copy/v86) boots Linux there. The guest creates original fictional evidence and computes receipts from per-assignment record IDs. The API independently grades flags, stores credit and receives no terminal commands. The supplied environment has no host mounts or network relay. A prompt on the guest serial port signals readiness. This local practice path makes no claims about hosted isolation or tamper-resistant grading.
 

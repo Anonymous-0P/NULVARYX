@@ -15,7 +15,7 @@ export function Mark({ className = "" }: { className?: string }) {
       <path d="M1 2h10l30 33H31L1 2Z" fill="currentColor" />
       <path
         d="M1 2l10 11v6L1 2Zm40 33L31 24v-6l10 17Z"
-        fill="#393578"
+        fill="#461601"
         opacity=".54"
       />
       <path d="m15 2 11.5 12.5V7.8L21 2Z" fill="currentColor" />
@@ -26,7 +26,7 @@ export function Brand() {
   return (
     <Link href="/" aria-label="Nulvaryx home" className="brand">
       <Mark />
-      NULVARYX
+      Nulvaryx
     </Link>
   );
 }

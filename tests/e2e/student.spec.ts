@@ -88,9 +88,7 @@ test("register, choose a path, learn, persist progress and sign in again", async
     await page.screenshot({ path: ".local/complete.png" });
   await page.getByRole("button", { name: "My path" }).click();
   await page.getByRole("link", { name: "Change path" }).click();
-  await page
-    .getByRole("link", { name: /Beginner Cybersecurity Foundations/ })
-    .click();
+  await page.getByRole("link", { name: /Cybersecurity Foundations/ }).click();
   await page.getByRole("button", { name: "Switch to this path" }).click();
   await expect(page.getByText("1 of 5 modules complete")).toBeVisible();
   await expect(page.getByText("100 XP", { exact: true })).toBeVisible();

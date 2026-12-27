@@ -9,6 +9,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from .db import ROOT, SessionLocal
+from .games import catalog as game_catalog
 from .models import (
     Course,
     EmailToken,
@@ -90,6 +91,10 @@ def publish(db: Session):
             if key in seen or article.content.reference.url.scheme != "https":
                 raise ValueError(f"Invalid lesson {key}")
             seen.add(key)
+            entry = game_catalog().get(key)
+            if not entry:
+                raise ValueError(f"Missing practice games for {key}")
+            entry.verify(article.version, [s.heading for s in article.content.sections])
             db.merge(
                 Module(id=key, course_id=course["id"], position=position, title=article.title)
             )

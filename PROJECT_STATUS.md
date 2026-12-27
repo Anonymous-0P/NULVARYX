@@ -12,8 +12,9 @@
 - Five courses, 11 original modules and guided exercises, three short beginner paths and 23 scored questions. Versioned publisher validates content. Private notes, bookmarks and TCP state survive reload. Scoring records server-validated attempts and grants 100 XP once per lesson.
 - Interactive TCP active open with independent sequence numbers, event inspection, play/pause, restart, bidirectional stepping, scrubbing, speed, fullscreen, prediction and reduced motion. The model does not use a real network.
 - Administrator search, pagination, account suspension and restoration, session revocation, counts, JSON exports, audit log and private contact messages. No default operator credentials. Test accounts and messages were removed.
-- Two Linux machines in [Labs](http://localhost:3000/labs). Atlas and Relay use temporary local VMs, four server-graded flags, private progress and per-account time limits.
-- Five Alembic revisions, 30 mapped application tables, [physical ER diagram](docs/architecture/erd.md) and [OpenAPI snapshot](docs/api/openapi.json). Native startup scripts, CI workflow and [operations guide](docs/deployment/runbook.md).
+- [Labs](http://localhost:3000/labs) includes 15 Linux machine templates, 50 server-graded challenges, hints, catalog search, difficulty and progress filters, capture history, continuation and review. Activity and credit follow the learner across machines and appear on the dashboard and in the learning export.
+- All 23 concept sections have inline practice games. Signed-in learners can earn one star per game, replay and resume unfinished sections from the dashboard. Guest practice stays in the current lesson.
+- Seven Alembic revisions, 32 mapped application tables, [physical ER diagram](docs/architecture/erd.md) and [OpenAPI snapshot](docs/api/openapi.json). Native startup scripts, CI workflow and [operations guide](docs/deployment/runbook.md).
 
 ## Decisions and in-progress work
 
@@ -53,13 +54,13 @@ Windows PowerShell 5.1 started the native stack with the existing database. Home
 
 ## Firebase Authentication increment
 
-Configured the private local environment for nulvaryx-c07fb. Added Firebase email/password registration, login, verification, recovery and deletion, with separate UID-bound student profiles and one-hour app sessions. The existing offline fixture provider remains available. Migration 0005 is applied locally. The running development API requires a restart.
+Configured the private local environment for nulvaryx-c07fb. Added Firebase email/password registration, login, verification, recovery and deletion, with separate UID-bound student profiles and one-hour app sessions. The existing offline fixture provider remains available. Migration 0005 was applied locally.
 
 Alembic upgrade and check passed. The disposable schema upgrade, downgrade, upgrade and schema comparison passed in pytest. All 15 Python tests and the Node unit test passed. Ruff formatting and lint, mypy, ESLint, TypeScript, Prettier after formatting, and the Next production build passed. The local-provider Edge run initially had one port-specific assertion failure. All eight passed after adapting the temporary test copy to port 3101. A separate Edge test on port 3201 confirmed a real Firebase sign-in rejection and anonymous session. The project configuration request returned HTTP 200 for project 81921757531. Positive Firebase flows used test doubles. Live registration, successful login, email delivery, deletion and deployment remain untested. Concurrent machine work was outside this verification.
 
 ## Google sign-in increment
 
-Added Firebase Google popup login and registration, shared onboarding redirects and Google confirmation for account deletion. No schema change. The existing development API still needs restart. Local verification used isolated loopback ports.
+Added Firebase Google popup login and registration, shared onboarding redirects and Google confirmation for account deletion. No schema change. Local verification used isolated loopback ports.
 
 Passed 20 Python tests, Alembic schema check and disposable migration cycle, Ruff lint and formatting, mypy, Prettier after CSS formatting, ESLint, TypeScript and production build. Eight Edge regression tests passed for account, student and public pages with the local provider. Two live Firebase Edge checks passed for popup navigation to Google and cancellation, and invalid password sign-in. API tests covered successful exchange with a test double, replay, stale authentication, provider and project mismatch, ownership and deletion. No live Google account was authenticated or deleted. The separate machine browser suite and deployment were outside this change.
 
@@ -68,3 +69,46 @@ Passed 20 Python tests, Alembic schema check and disposable migration cycle, Ruf
 GitHub Actions run 51978417571 passed the build and browser checks, then failed the API image scan on setuptools 70.3.0 (CVE-2025-47273, fixed in 78.1.1). The native checkout removes the Dockerfiles. Its workflow now runs the pinned Trivy action against application dependency manifests with the existing fixable HIGH/CRITICAL failure threshold. The HTTP contract is unchanged.
 
 Local verification passed on Windows. Trivy 0.70.0 reported zero qualifying findings for package-lock.json, apps/api/requirements.txt and tests/requirements.txt. npm audit and pip-audit passed. Prettier, ESLint, TypeScript, Ruff formatting and lint, mypy, one Node unit test and 19 Python tests passed, including the migration round trip and schema check. A clean npm install, production build, catalog publish and all nine Playwright tests passed using Edge and a disposable PostgreSQL schema. The updated workflow has not run on a hosted Ubuntu runner.
+
+## Native Linux Labs and progress
+
+The Windows application and CI configuration use native PostgreSQL, Python and Node. No Docker daemon or container build is used. Atlas and Relay introduced browser-local Linux with per-assignment boot data, owner checks, strict policy acceptance and server grading. The expanded [case catalog](docs/curriculum/publishing.md#linux-practice-cases) adds 13 machines and 46 challenges. All 15 use the same pinned Linux 6.8.12 runtime and distinct case files. One account can hold one 20-minute assignment. Commands execute only in the guest. The guest has loopback only, no host mounts and no remote shell service.
+
+Revision 0006 preserves earlier solves and adds private counts of starts and graded submissions. Each correct challenge counts once. Restarting replaces the flags and keeps existing credit. Operators can disable new sessions, boot data and grading with `LOCAL_MACHINES=false`. Production keeps those operations disabled.
+
+| Check | Windows result |
+| --- | --- |
+| Recovery and migrations | Before revision 0006 a separate cold restore matched all 31 tables including Alembic and 414 rows. Upgrade, comparison and a disposable upgrade → downgrade → upgrade passed. A separate fixture preserved a pre-existing Atlas credit and timestamp and confirmed the downgrade refuses to discard activity. |
+| API and database | 23 Python tests passed. Coverage includes public projection, validation, all 50 objectives, concurrent starts and duplicate submissions, permission denials, ownership, expiry, disabled mode, deletion and private progress. Regenerated OpenAPI for 38 paths and the diagram for 31 application tables. |
+| Browser | All 13 Playwright tests passed in Edge on the optimized build in 4.0 minutes with disposable local identities and a separate PostgreSQL schema. All 15 machines booted and all 50 intended flags were submitted through the UI. Tests also exercised loopback, local file writes and reset, replay rejection, corrupted firmware, capture history, continuation, dashboard totals, responsive layout and automated accessibility checks. |
+| Toolchain | Production build, Prettier, ESLint, TypeScript, one Node unit test, guest asset verification, Ruff lint and format, mypy, pip check and PowerShell parsing passed. Prettier also wrapped long lines in the Google sign-in component. npm audit and pip-audit reported no known findings. |
+| Native preview | Rebuilt with port 8000 as the API target and started the normal launcher with the configured identity provider. Labs and health returned 200. The live schema matched the snapshot. Anonymous machine state and learning progress returned 401. The 34 static JavaScript files checked contained no private case records, server Firebase key or database URL. Duplicate launch checks passed in PowerShell 7 and Windows PowerShell 5.1. |
+| Local reads | Two runs each returned 120 successful responses with eight concurrent clients. Observed p95 was 827.4 ms and 279.4 ms respectively. This loopback check does not establish hosted capacity. |
+
+These checks used the offline test provider. Live Firebase account creation, hosted CI, hosted machines, independent isolation review, accessibility sign-off and browsers beyond Edge were outside this increment. The local learner can inspect their own VM and boot media. Lab credit is for practice only.
+
+## Interface refresh
+
+The [visual system](docs/design-system.md) now uses warm white, charcoal, thin rules and a limited orange accent. New visitors start in light mode. Existing theme choices persist. The homepage links to study activities through a locally rendered globe, and the primary navigation now exposes Academy and search. Path illustrations recur in the dashboard and learning paths. Labs uses expandable rows with skill, difficulty, flag totals and a separate launch action. The dashboard puts lab progress directly below study activity. No HTTP schema, database, identity or grading change was required for this refresh.
+
+- Windows checks passed for the optimized Next build, ESLint, Prettier, TypeScript, runtime file verification, the Node test, Ruff lint and formatting, mypy, pip check and 23 Python tests. Alembic is at 0006 with no pending schema changes. The disposable migration round trip passed.
+- Edge on the optimized build passed 13 of 14 tests on the first run, including all 15 guest boots and 50 flag submissions. The remaining student journey expected the old order of difficulty and path title. It passed twice after targeting the path by name, including a rerun of the failed test. Tests used disposable local accounts and a separate schema.
+- Automated accessibility checks covered seven public views in both themes, four mobile account and learning views, the signed-in machine list and Linux sessions. Verified keyboard focus, theme persistence, globe pause and resume, and no horizontal overflow in 176 layout checks across eight pages at 22 widths from 320–1920 px. Inspected desktop and mobile renders, including the signed-in dashboard and terminal. Live Firebase sign-in, browsers beyond Edge, screen-reader review and hosted deployment remain untested in this increment.
+- Rebuilt the native preview with its normal API upstream. Edge on localhost:3000 confirmed the light default, globe asset and pause control, primary navigation, 15 expandable machine rows, 50 objectives, anonymous state denial and database health.
+
+## In-lesson games
+
+All 11 lessons now include a game after each section. The 23 boards cover six matching activities, five evidence selections, five classification exercises, four sequences and three numeric dials. Each allows retries and explains successful work. Learners can skip straight to the original guided exercise or knowledge check. Stars are practice records and do not affect XP, streaks or completion.
+
+The publisher checks game IDs, section order and version alignment. FastAPI grades moves against the [private catalog](docs/curriculum/publishing.md#concept-games). Guests can practice until they leave or reload the lesson. A session is required to save. The dashboard resumes at an unfinished section and the account export includes stars. Runtime and tests used native Windows processes and loopback PostgreSQL without Docker.
+
+| Check | Local outcome |
+| --- | --- |
+| Database and contracts | Pre-upgrade cold restore matched 32 tables including Alembic and 445 rows. Upgrade to 0007 and schema comparison passed. The disposable schema passed upgrade → base → head and refused a downgrade with earned stars. Generated 39 API paths and 32 application tables. |
+| Python | 26 tests passed. Includes all 23 solves, malformed moves, missing games, foreign origin, unsigned writes, expired access, cross-account isolation, concurrent replay, account deletion and revision validation. Ruff lint and formatting passed on 33 files. Mypy passed on 17 sources. pip check passed. |
+| Web | Optimized Next build, TypeScript, ESLint, Prettier, machine asset verification and the Node test passed. The 35 static text assets checked contained no game fixture path, private hint or explanation strings. |
+| Edge | All 16 Playwright tests passed in 4.1 minutes with the optimized build, local provider and disposable schema. Covered all 23 games on a phone viewport, keyboard actions, hints, replay, guest reset, registration return, saved progress, dashboard continuation and the existing 15 Linux guests with 50 flag submissions. Automated accessibility checks included both themes and a selected game board. |
+| Layout | 242 lesson page layouts passed overflow checks across 22 widths from 320 to 1920 pixels. Inspected light and dark renders on desktop and mobile, including the dial, timeline and sorting controls. |
+| Local preview | Rebuilt with the normal API on port 8000. The localhost:3000 contract matched the snapshot, health passed and 23 boards aligned to 11 lessons without private grading fields. Anonymous progress returned 401. Edge verified a guest solve, next concept focus, reset on reload and 15 machine rows. Git diff whitespace checks passed. |
+
+Live Firebase and Google account flows, other browser engines, physical touch devices, manual screen-reader testing, hosted CI and deployment remain untested in this increment. No production or isolation approval is implied.

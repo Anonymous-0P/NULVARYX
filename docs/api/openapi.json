@@ -1237,6 +1237,87 @@
         ]
       }
     },
+    "/api/v1/lessons/{key}/games/{game_id}": {
+      "post": {
+        "tags": [
+          "Academy"
+        ],
+        "summary": "Play",
+        "operationId": "play_api_v1_lessons__key__games__game_id__post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "game_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Game Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameTurn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lessons/{key}/state": {
       "put": {
         "tags": [
@@ -1826,6 +1907,46 @@
         }
       }
     },
+    "/api/v1/machines/catalog": {
+      "get": {
+        "tags": [
+          "Browser machines"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_api_v1_machines_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicCase"
+                  },
+                  "type": "array",
+                  "title": "Response Catalog Api V1 Machines Catalog Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      }
+    },
     "/api/v1/machines": {
       "get": {
         "tags": [
@@ -2305,6 +2426,20 @@
       },
       "Dashboard": {
         "properties": {
+          "stars": {
+            "items": {
+              "$ref": "#/components/schemas/Star"
+            },
+            "type": "array",
+            "title": "Stars"
+          },
+          "game_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Game Counts"
+          },
           "profile": {
             "anyOf": [
               {
@@ -2328,6 +2463,9 @@
             },
             "type": "array",
             "title": "Machine Solves"
+          },
+          "labs": {
+            "$ref": "#/components/schemas/LabProgress"
           },
           "bookmarks": {
             "items": {
@@ -2365,9 +2503,12 @@
         },
         "type": "object",
         "required": [
+          "stars",
+          "game_counts",
           "profile",
           "records",
           "machine_solves",
+          "labs",
           "bookmarks",
           "notes",
           "week",
@@ -2435,6 +2576,31 @@
           "current"
         ],
         "title": "Device"
+      },
+      "Dial": {
+        "properties": {
+          "min": {
+            "type": "integer",
+            "title": "Min"
+          },
+          "max": {
+            "type": "integer",
+            "title": "Max"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min",
+          "max",
+          "unit"
+        ],
+        "title": "Dial"
       },
       "Email": {
         "properties": {
@@ -2546,6 +2712,126 @@
         ],
         "title": "Event"
       },
+      "GameBoard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$",
+            "title": "Id"
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Section"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "match",
+              "order",
+              "sort",
+              "collect",
+              "dial"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Instruction"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Items"
+          },
+          "slots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Slots"
+          },
+          "dial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Dial"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "section",
+          "kind",
+          "title",
+          "instruction",
+          "items",
+          "slots"
+        ],
+        "title": "GameBoard"
+      },
+      "GameResult": {
+        "properties": {
+          "solved": {
+            "type": "boolean",
+            "title": "Solved"
+          },
+          "awarded": {
+            "type": "boolean",
+            "title": "Awarded"
+          },
+          "feedback": {
+            "type": "string",
+            "title": "Feedback"
+          }
+        },
+        "type": "object",
+        "required": [
+          "solved",
+          "awarded",
+          "feedback"
+        ],
+        "title": "GameResult"
+      },
+      "GameTurn": {
+        "properties": {
+          "moves": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Moves"
+          },
+          "save": {
+            "type": "boolean",
+            "title": "Save"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "moves",
+          "save"
+        ],
+        "title": "GameTurn"
+      },
       "Google": {
         "properties": {
           "id_token": {
@@ -2608,6 +2894,66 @@
         "type": "object",
         "title": "Input"
       },
+      "LabActivity": {
+        "properties": {
+          "machine": {
+            "type": "string",
+            "title": "Machine"
+          },
+          "starts": {
+            "type": "integer",
+            "title": "Starts"
+          },
+          "submissions": {
+            "type": "integer",
+            "title": "Submissions"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "machine",
+          "starts",
+          "submissions",
+          "updated_at"
+        ],
+        "title": "LabActivity"
+      },
+      "LabProgress": {
+        "properties": {
+          "total_flags": {
+            "type": "integer",
+            "title": "Total Flags"
+          },
+          "total_machines": {
+            "type": "integer",
+            "title": "Total Machines"
+          },
+          "completed_machines": {
+            "type": "integer",
+            "title": "Completed Machines"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/LabActivity"
+            },
+            "type": "array",
+            "title": "Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_flags",
+          "total_machines",
+          "completed_machines",
+          "activity"
+        ],
+        "title": "LabProgress"
+      },
       "LessonView": {
         "properties": {
           "id": {
@@ -2629,6 +2975,13 @@
           "content": {
             "$ref": "#/components/schemas/Content"
           },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/GameBoard"
+            },
+            "type": "array",
+            "title": "Games"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/Prompt"
@@ -2644,6 +2997,7 @@
           "minutes",
           "module_id",
           "content",
+          "games",
           "questions"
         ],
         "title": "LessonView"
@@ -2759,6 +3113,9 @@
             },
             "type": "array",
             "title": "Solves"
+          },
+          "labs": {
+            "$ref": "#/components/schemas/LabProgress"
           }
         },
         "additionalProperties": false,
@@ -2768,7 +3125,8 @@
           "minutes",
           "server_time",
           "active",
-          "solves"
+          "solves",
+          "labs"
         ],
         "title": "MachineState"
       },
@@ -3167,6 +3525,68 @@
         ],
         "title": "Prompt"
       },
+      "PublicCase": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z][a-z]{2,23}$",
+            "title": "Name"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 48,
+            "minLength": 3,
+            "title": "Topic"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "Beginner",
+              "Intermediate",
+              "Advanced"
+            ],
+            "title": "Level"
+          },
+          "brief": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 12,
+            "title": "Brief"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "objectives": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Objectives"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "topic",
+          "level",
+          "brief",
+          "id",
+          "objectives"
+        ],
+        "title": "PublicCase"
+      },
       "Record": {
         "properties": {
           "lesson_id": {
@@ -3385,14 +3805,52 @@
         ],
         "title": "Section"
       },
+      "Star": {
+        "properties": {
+          "lesson_id": {
+            "type": "string",
+            "title": "Lesson Id"
+          },
+          "game": {
+            "type": "string",
+            "title": "Game"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lesson_id",
+          "game",
+          "created_at"
+        ],
+        "title": "Star"
+      },
       "Start": {
         "properties": {
           "machine": {
             "type": "string",
             "enum": [
               "atlas",
-              "relay"
+              "relay",
+              "beacon",
+              "drift",
+              "ember",
+              "grove",
+              "orbit",
+              "quarry",
+              "delta",
+              "echo",
+              "frost",
+              "harbor",
+              "iris",
+              "kepler",
+              "summit"
             ],
+            "maxLength": 32,
             "title": "Machine"
           },
           "accept_policy": {

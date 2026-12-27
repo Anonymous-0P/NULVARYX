@@ -19,7 +19,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const light = (await cookies()).get("nx_theme")?.value === "light";
+  const light = (await cookies()).get("nx_theme")?.value !== "dark";
   return (
     <html lang="en" data-theme={light ? "light" : "dark"}>
       <body>

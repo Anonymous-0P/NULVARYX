@@ -2,17 +2,21 @@
 
 **From Zero. Beyond Limits.**
 
-A local Academy with a Next.js App Router interface, FastAPI, native PostgreSQL and two browser-based Linux labs. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the release boundary and test record.
+A local Academy with a Next.js App Router interface, FastAPI, native PostgreSQL and 15 browser-based Linux machines. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the release boundary and test record.
 
 ## Open the app
 
 Use [http://localhost:3000](http://localhost:3000) for the UI. Use this exact hostname for browser writes. You can [try the TCP model](http://localhost:3000/demo) without an account.
 
+Play the [first concept game](http://localhost:3000/learn/first-byte#games) or [set the DNS cache timer](http://localhost:3000/learn/dns). Each of the 23 lesson sections includes a short game, hints on mistakes and an explanation on success. Guest stars last for the current visit to a lesson. Sign in before solving to keep stars and resume from the dashboard. Each game earns one star. Knowledge checks award lesson XP separately.
+
 1. Choose **Get started**. Enter an email, a name and a unique password of 12–128 characters.
 2. Describe your experience, optionally try the placement check and choose a path. The SOC Analyst path starts with the TCP model. You can also [open the full TCP lesson](http://localhost:3000/learn/tcp-handshake) directly.
 3. Change both starting numbers under **Adjust parameters**. Inspect a segment, bookmark the lesson, write a note and wait for **Saved**. Pass the check to earn 100 XP once. Return to the dashboard and switch paths to see shared credit.
 4. With local authentication, verification and recovery messages are private text files in `.local/mail`. With Firebase, use the email from the provider. Administrator privileges require a verified account.
-5. Open the account menu to review devices, export a learning summary or delete the account. Use **Ctrl/Cmd + K** for search.
+5. Open the account menu to review devices, export a learning summary or delete the account. Use **Ctrl/Cmd + K** or the search button to find lessons. Light mode is the initial theme. The header switch remembers your preference.
+
+On the homepage, select a globe marker or its label for a learning shortcut. Press **Escape** to dismiss the details. The globe illustrates study topics. It displays no network activity.
 
 ## Windows startup
 
@@ -30,9 +34,13 @@ The project-local database is separate from any system PostgreSQL installation. 
 
 ## Find and submit flags
 
-Open [Labs](http://localhost:3000/labs), sign in, accept the use policy and start **Atlas** for file discovery or **Relay** for log analysis. Wait for **Running**, then enter `cat README` in the Linux console. Each machine has two objectives and hints. Select a flag in the output or paste the full `NX{…}` value into the form, then choose **Submit flag**. Check the clues carefully. Some records belong to other jobs or reports.
+Open [Labs](http://localhost:3000/labs) to browse 50 challenges across six beginner, five intermediate and four advanced machines. Search by skill, filter by difficulty or expand a machine’s challenge list. Sign in, accept the use policy and start **Atlas** for file discovery or **Relay** for log analysis. Try **Quarry** for archive recovery or **Summit** for a multi-step restore.
 
-One session lasts 20 minutes. Rebooting or returning to Labs restores the starting files for the same session. Stop the machine to switch labs or get fresh flags. Solved objectives stay on your account and are scored separately from lesson XP.
+Wait for **Running**, then enter `cat README` in the Linux console. Each machine has two to four objectives with optional hints. Select a flag in the output or paste the full `NX{…}` value into the form, then choose **Submit flag**. Check the clues carefully. Some records belong to other jobs or reports.
+
+One session lasts 20 minutes. Rebooting or returning to Labs restores the starting files for the same session. Stop the machine to switch labs or get fresh flags. **Continue** keeps your completed challenges and creates a fresh session. **Review** lets you replay a completed machine. Each challenge earns credit once, separate from lesson XP.
+
+Use **In progress** to find unfinished work. The most recently attempted unfinished machine appears first. Expand a row to see its brief, challenges, starts, submissions and the last activity date. **Capture history** shows each first solve. [Dashboard](http://localhost:3000/dashboard) and the learning export also include lab progress.
 
 The first dev start or build downloads the pinned guest image and firmware. Later runs reuse verified copies. Each VM runs Linux in a dedicated browser worker with 128 MiB of guest RAM and no network adapter. The browser needs WebAssembly and Web Crypto. The API grades submissions and never receives your shell commands. See the [local operations guide](docs/deployment/runbook.md#browser-machines) for recovery.
 
@@ -49,7 +57,7 @@ Sign in again and open [Administration](http://localhost:3000/admin). Use `demot
 
 ## Verification
 
-Use dedicated local development data. The browser suite creates disposable accounts, tests the private mailbox and temporarily promotes its own test operator. It expects the native app at localhost:3000 and API at 127.0.0.1:8000. Never point it at a shared or hosted environment.
+Use dedicated local development data with `AUTH_PROVIDER=local`, SMTP disabled and a private mailbox. The browser suite creates disposable accounts, tests the private mailbox and temporarily promotes its own test operator. It expects the native app at localhost:3000 and API at 127.0.0.1:8000 by default. Never point it at Firebase or a shared or hosted environment. See [isolated browser verification](docs/deployment/runbook.md#browser-machines) for alternate ports.
 
 ```powershell
 .venv\Scripts\alembic.exe check
