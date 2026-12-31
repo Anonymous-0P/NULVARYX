@@ -1,0 +1,323 @@
+.activity-page {
+  font-variant-numeric: tabular-nums;
+}
+.activity-heading,
+.activity-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
+}
+.activity-heading {
+  margin-bottom: 36px;
+}
+.activity-heading h1 + p,
+.activity-calendar h2 + p,
+.activity-badges > p {
+  margin-top: 8px;
+}
+.activity-heading h1 {
+  letter-spacing: -0.045em;
+}
+.activity-level progress {
+  margin: 10px 0;
+}
+.activity-level strong {
+  font-size: 18px;
+}
+.activity-level .split span {
+  color: var(--brand);
+  font: 14px var(--mono);
+}
+.activity-page h2 {
+  font-size: 22px;
+}
+.activity-columns {
+  align-items: start;
+}
+.activity-calendar {
+  padding: clamp(20px, 2.5vw, 32px);
+}
+.activity-calendar > .split,
+.activity-badges > .split {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.activity-calendar > .fine {
+  margin-top: 6px;
+}
+.activity-map {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  margin-top: 22px;
+  gap: 8px 12px;
+  color: var(--sub);
+  font: 12px var(--mono);
+}
+.activity-weekdays,
+.activity-weeks,
+.activity-days {
+  display: grid;
+  gap: 5px;
+  align-items: center;
+}
+.activity-weekdays {
+  grid-column: 1;
+  grid-row: 2;
+}
+.activity-weeks {
+  grid-column: 2;
+  grid-row: 1;
+}
+.activity-days,
+.activity-weekdays {
+  grid-template-rows: repeat(7, 1fr);
+}
+.activity-days,
+.activity-weeks {
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+}
+.activity-long {
+  display: none;
+}
+.activity-short {
+  white-space: nowrap;
+}
+.activity-weeks > span:last-child {
+  text-align: right;
+  direction: rtl;
+}
+.activity-weeks .activity-short {
+  direction: ltr;
+  display: inline-block;
+}
+.activity-days {
+  grid-area: 2/2;
+  grid-auto-flow: column;
+}
+.activity-days button {
+  width: 100%;
+  height: clamp(24px, 2.4vw, 34px);
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  position: relative;
+}
+.activity-days button:hover {
+  box-shadow: 0 0 0 1px var(--body);
+}
+.activity-days button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--text);
+}
+.activity-days button:focus-visible {
+  z-index: 1;
+}
+.activity-calendar [data-count="0"] {
+  background: var(--raised);
+}
+.activity-calendar [data-count="1"] {
+  background: color-mix(in srgb, var(--accent) 32%, var(--panel));
+}
+.activity-calendar [data-count="2"] {
+  background: color-mix(in srgb, var(--accent) 64%, var(--panel));
+}
+.activity-calendar [data-count="3"] {
+  background: var(--accent);
+}
+.activity-calendar [data-count="4"] {
+  background: var(--brand);
+}
+.activity-calendar .activity-legend {
+  margin-block: 16px 6px;
+}
+.activity-legend .row {
+  gap: 5px;
+}
+.activity-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.activity-detail {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.activity-detail h3 {
+  font-size: 16px;
+}
+.activity-detail .row {
+  gap: 2px;
+}
+.activity-detail dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 13px;
+  margin-top: 6px;
+}
+.activity-detail dt {
+  color: var(--sub);
+}
+.activity-detail dd {
+  font-size: 20px;
+  font-weight: 550;
+}
+.activity-goals h2 svg {
+  color: var(--brand);
+}
+.activity-goals section {
+  margin-bottom: 22px;
+}
+.activity-goals ul {
+  margin-top: 14px;
+}
+.activity-goals li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.activity-goals li svg:not(.success) {
+  color: var(--sub);
+}
+.activity-goals li span:last-child {
+  font: 13px var(--mono);
+}
+.activity-goals p + p {
+  margin-top: 10px;
+}
+.activity-goals .actions {
+  margin-top: 18px;
+  gap: 22px;
+}
+.activity-badges {
+  scroll-margin-top: 90px;
+  margin-top: 42px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.activity-badges ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  column-gap: 26px;
+  margin: 14px 0;
+}
+.activity-badges li {
+  display: flex;
+  gap: 16px;
+  padding: 20px 0;
+}
+.activity-badges h3 {
+  font-size: 17px;
+}
+.activity-badges li p {
+  font-size: 14px;
+  margin-top: 4px;
+}
+.activity-badges li .row {
+  font-size: 13px;
+  gap: 5px;
+  margin-top: 10px;
+}
+.activity-medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 62px;
+  position: relative;
+  color: var(--sub);
+  background: var(--strong);
+  clip-path: polygon(50% 0, 100% 24%, 100% 76%, 50% 100%, 0 76%, 0 24%);
+}
+.activity-medal::before {
+  content: "";
+  background: var(--raised);
+  clip-path: inherit;
+  position: absolute;
+  inset: 2px;
+}
+.activity-medal svg {
+  position: relative;
+}
+.activity-badges [data-earned="true"] .activity-medal {
+  color: var(--brand);
+  background: var(--accent);
+}
+.activity-badges [data-earned="true"] .activity-medal::before {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+@media (max-width: 940px) {
+  .activity-heading,
+  .activity-columns {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .activity-level {
+    max-width: 450px;
+  }
+  .activity-heading {
+    margin-bottom: 24px;
+  }
+}
+@media (max-width: 560px) {
+  .activity-calendar {
+    padding: 16px;
+  }
+  .activity-map {
+    gap: 8px;
+  }
+  .activity-weeks {
+    grid-area: 2/1;
+  }
+  .activity-weekdays {
+    grid-area: 1/2;
+    text-align: center;
+  }
+  .activity-days,
+  .activity-weeks {
+    grid-template-columns: none;
+    grid-template-rows: repeat(13, 1fr);
+  }
+  .activity-days,
+  .activity-weekdays {
+    grid-template-rows: none;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .activity-days {
+    grid-auto-flow: row;
+    grid-template-rows: repeat(13, 1fr);
+  }
+  .activity-days,
+  .activity-weekdays,
+  .activity-weeks {
+    gap: 4px;
+  }
+  .activity-long {
+    display: inline;
+  }
+  .activity-weeks .activity-short {
+    display: none;
+  }
+  .activity-weeks > span:last-child {
+    text-align: left;
+    direction: ltr;
+  }
+  .activity-detail dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+}
+@media (max-width: 375px) {
+  .activity-map {
+    font-size: 10px;
+  }
+  .activity-calendar {
+    padding: 12px;
+  }
+  .activity-detail .split {
+    flex-wrap: wrap;
+  }
+}

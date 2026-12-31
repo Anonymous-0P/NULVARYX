@@ -83,6 +83,8 @@ def test_learning_export_binds_all_records_to_the_session():
         "account": user,
         "learning": client.get("progress").json(),
         "study_plan": client.get("study-plan").json(),
+        "workspace": client.get("users/me/workspace").json(),
+        "notifications": client.get("notifications").json(),
     }
     separate = other.get(path, params={"user_id": user["id"]}).json()
     assert separate["account"] == stranger

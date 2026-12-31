@@ -95,6 +95,18 @@ erDiagram
     VARCHAR title
     INTEGER position
   }
+  notification_preferences {
+    VARCHAR user_id PK, FK
+    BOOLEAN reminders
+    BOOLEAN completions
+    BOOLEAN badges
+  }
+  notification_states {
+    VARCHAR user_id PK, FK
+    VARCHAR source_key PK
+    VARCHAR event_id
+    VARCHAR state
+  }
   organization_members {
     VARCHAR organization_id PK, FK
     VARCHAR user_id PK, FK
@@ -128,6 +140,13 @@ erDiagram
   user_roles {
     VARCHAR user_id PK, FK
     VARCHAR role_id PK, FK
+  }
+  workspace_preferences {
+    VARCHAR user_id PK, FK
+    JSON widgets
+    VARCHAR start_tab
+    VARCHAR calendar_view
+    INTEGER revision
   }
   learning_path_modules {
     VARCHAR path_id PK, FK
@@ -216,6 +235,8 @@ erDiagram
   users ||--o| machine_runs : user_id
   users ||--o{ machine_solves : user_id
   courses ||--o{ modules : course_id
+  users ||--o| notification_preferences : user_id
+  users ||--o{ notification_states : user_id
   organizations ||--o{ organization_members : organization_id
   users ||--o{ organization_members : user_id
   roles ||--o{ role_permissions : role_id
@@ -225,6 +246,7 @@ erDiagram
   learning_paths ||--o{ user_profiles : path_id
   users ||--o{ user_roles : user_id
   roles ||--o{ user_roles : role_id
+  users ||--o| workspace_preferences : user_id
   learning_paths ||--o{ learning_path_modules : path_id
   modules ||--o{ learning_path_modules : module_id
   modules ||--o{ lessons : module_id

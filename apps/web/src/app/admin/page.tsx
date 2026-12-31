@@ -12,6 +12,7 @@ import { Protected } from "@/components/auth";
 import { api, useData, errorText } from "@/lib/api";
 import { Button, Problem, Loading } from "@shared/ui/primitives";
 import { AuditFilters, AuditTable, Identifier, useAudit } from "./audit";
+import { HistoryList, type HistoryPage } from "./history";
 
 type AdminPerson = {
   id: string;
@@ -36,10 +37,11 @@ type Stats = {
   completed: number;
   lessons: number;
 };
-const tabs = ["Accounts", "Audit log", "Inbox"];
+const tabs = ["Accounts", "Audit log", "Inbox", "Lesson history"];
 function Admin({ id }: { id: string }) {
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState("");
+  const [lessonFilter, setLessonFilter] = useState("");
   const [tab, setTab] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +55,15 @@ function Admin({ id }: { id: string }) {
   const search = useAudit(id, tab === 1, page, () => setPage(1));
   const audit = search.query;
   const inbox = useData<Ticket[]>("admin/inbox?page=" + page, tab === 2, id);
-  const current = [users, audit, inbox][tab];
+  const history = useData<HistoryPage>(
+    "admin/lessons/history?q=" +
+      encodeURIComponent(lessonFilter) +
+      "&page=" +
+      page,
+    tab === 3,
+    id,
+  );
+  const current = [users, audit, inbox, history][tab];
   async function change(url: string, confirmation: string, disabled?: boolean) {
     if (!window.confirm(confirmation)) return;
     setBusy(true);
@@ -90,7 +100,9 @@ function Admin({ id }: { id: string }) {
       ? page * 10 >= (users.data?.total ?? 0)
       : tab === 1
         ? !audit.data?.has_next
-        : (inbox.data?.length ?? 0) < 10;
+        : tab === 3
+          ? page * 10 >= (history.data?.total ?? 0)
+          : (inbox.data?.length ?? 0) < 10;
   return (
     <div className="wrap page admin">
       <div className="intro">
@@ -136,16 +148,23 @@ function Admin({ id }: { id: string }) {
       </div>
       {tab === 1 && <AuditFilters search={search} />}
       <div className="split flex-wrap">
-        {tab === 0 ? (
+        {tab === 0 || tab === 3 ? (
           <label className="search-field">
             <Search size={16} />
             <input
-              value={filter}
-              aria-label="Search accounts"
+              value={tab === 3 ? lessonFilter : filter}
+              aria-label={
+                tab === 3 ? "Search lesson history" : "Search accounts"
+              }
               maxLength={80}
-              placeholder="Search by name or email"
+              placeholder={
+                tab === 3
+                  ? "Search by lesson title or ID"
+                  : "Search by name or email"
+              }
               onChange={(e) => {
-                setFilter(e.target.value);
+                if (tab === 3) setLessonFilter(e.target.value);
+                else setFilter(e.target.value);
                 setPage(1);
               }}
             />
@@ -242,6 +261,8 @@ function Admin({ id }: { id: string }) {
         </div>
       ) : tab === 1 ? (
         <AuditTable items={audit.data?.items ?? []} />
+      ) : tab === 3 ? (
+        <HistoryList data={history.data} />
       ) : (
         <div className="stack">
           {!inbox.data?.length && (
@@ -289,7 +310,11 @@ function Admin({ id }: { id: string }) {
         <Button
           variant="secondary"
           size="small"
-          disabled={last || (tab === 1 && (search.dirty || !!audit.error))}
+          disabled={
+            last ||
+            (tab === 1 && (search.dirty || !!audit.error)) ||
+            (tab === 3 && !!history.error)
+          }
           onClick={() => setPage(page + 1)}
         >
           Next <ChevronRight size={14} />

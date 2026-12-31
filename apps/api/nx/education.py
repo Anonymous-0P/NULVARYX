@@ -33,6 +33,7 @@ from .schemas import (
     CourseSummary,
     Dashboard,
     Day,
+    DNSSettings,
     LessonView,
     ModuleSummary,
     PathSummary,
@@ -382,7 +383,11 @@ def save(key: str, body: State, user: Me, db: DB) -> Message:
     lesson = lookup(db, key)
     if body.simulation is not None or body.step is not None:
         version = db.get(LessonVersion, (key, lesson.version))
-        if not version or version.content["visual"] != "tcp":
+        visual = version.content["visual"] if version else None
+        if isinstance(body.simulation, DNSSettings):
+            if visual != "dns" or body.step is not None:
+                raise HTTPException(422, "Invalid DNS model state for this lesson.")
+        elif visual != "tcp":
             raise HTTPException(422, "This lesson has no TCP model.")
     touch(db, user.id, key, body)
     if body.note is not None:

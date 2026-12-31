@@ -72,7 +72,7 @@
     ]
   },
   "dns": {
-    "version": 1,
+    "version": 2,
     "games": [
       {
         "id": "records",

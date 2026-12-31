@@ -17,6 +17,10 @@ import {
   Boxes,
   CalendarDays,
   ChartNoAxesCombined,
+  Activity,
+  Bell,
+  Network,
+  PanelLeft,
   ChevronDown,
   Compass,
   GraduationCap,
@@ -40,6 +44,7 @@ import { MotionConfig } from "motion/react";
 import { Button } from "@shared/ui/primitives";
 import { api, useData, useMe, type Summary, RequestError } from "@/lib/api";
 import { Brand } from "./brand";
+import { NotificationBell } from "@/app/notifications/bell";
 
 const platform = [
   { name: "Platform overview", url: "/platform", icon: Boxes },
@@ -54,6 +59,9 @@ const platform = [
 const learning = [
   { name: "Study planner", url: "/planner", icon: CalendarDays },
   { name: "Learning report", url: "/report", icon: ChartNoAxesCombined },
+  { name: "Skill tree", url: "/skills", icon: Network },
+  { name: "Activity", url: "/activity", icon: Activity },
+  { name: "Notifications", url: "/notifications", icon: Bell },
 ];
 const workspace = [
   { name: "Overview", url: "/dashboard", icon: LayoutDashboard },
@@ -111,6 +119,45 @@ function WorkspaceNav() {
   if (!user || !workspace.some((item) => item.url === path)) return null;
   return (
     <nav className="wrap workspace-nav" aria-label="Learning workspace">
+      <Dialog.Root>
+        <Dialog.Trigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Open workspace sidebar"
+            title="Workspace sidebar"
+          >
+            <PanelLeft />
+          </Button>
+        </Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay className="overlay" />
+          <Dialog.Content
+            className="modal mobile-nav workspace-drawer"
+            aria-describedby={undefined}
+          >
+            <Dialog.Title className="h3">Learning workspace</Dialog.Title>
+            <Dialog.Close className="close" aria-label="Close">
+              <X />
+            </Dialog.Close>
+            {[
+              ...workspace,
+              ...main,
+              { url: "/settings", icon: Settings, name: "Account settings" },
+            ].map(({ name, url, icon: Icon }) => (
+              <Dialog.Close key={url} asChild>
+                <Link
+                  href={url}
+                  aria-current={url === path ? "page" : undefined}
+                >
+                  <Icon size={17} />
+                  {name}
+                </Link>
+              </Dialog.Close>
+            ))}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       {workspace.map(({ name, url, icon: Icon }) => (
         <Link
           href={url}
@@ -217,6 +264,7 @@ function Header({ light }: { light: boolean }) {
           <span className="divider" />
           {user ? (
             <>
+              <NotificationBell user={user} />
               <Link href={dest} className="navlink account-entry">
                 {user.path_id ? "Dashboard" : "Set up profile"}
               </Link>

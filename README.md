@@ -18,9 +18,17 @@ Play the [first concept game](http://localhost:3000/learn/first-byte#games) or [
 
 On the homepage, select a globe marker or its label for a learning shortcut. Press **Escape** to dismiss the details. The globe illustrates study topics. It displays no network activity.
 
+In the [DNS lesson](http://localhost:3000/learn/dns), start the trace and follow the referrals. Compare the second lookup after 30 seconds with a repeat after 60 seconds using the default 60-second record lifetime. The model uses a fixed example and sends no DNS traffic. Signed-in learners can resume their last step.
+
 ## Plan and review
 
-Open the [study planner](http://localhost:3000/planner) from the dashboard or account menu. Select a day and choose **Add lesson**. Set one date per unfinished lesson, move it or remove it without changing credit. Compare the week's estimated minutes with your goal. Download upcoming unfinished lessons as an all-day calendar file. Importing the file creates a separate copy. Edits in the Academy do not sync to it.
+On your [dashboard](http://localhost:3000/dashboard), choose **Customize** to show, hide and reorder widgets, pick an opening tab and save the planner’s week or month view. Use the arrows to move widgets with the keyboard. The sidebar opens all workspace destinations on small screens.
+
+Explore the [skill tree](http://localhost:3000/skills) as a map or list. Suggested connections leave every published lesson available. [Activity](http://localhost:3000/activity) shows daily checks, weekly challenges and badges earned from your learning records. Check streaks still use quiz attempts only.
+
+Open [notifications](http://localhost:3000/notifications) to manage announcements for lesson completions, badges and study dates. Reminders appear within seven days of a target and change when it comes due or becomes overdue. Use the category switches to choose which appear. Updates stay in the app.
+
+Open the [study planner](http://localhost:3000/planner) from the dashboard or account menu. Select a day and choose **Add lesson**. Set one date per unfinished lesson. Drag a date onto the calendar or use its pencil button, then confirm the new date. Filter the agenda or compare the week's estimated minutes with your goal. Download upcoming unfinished lessons as an all-day calendar file. Importing the file creates a separate copy. Edits in the Academy do not sync to it.
 
 The [learning report](http://localhost:3000/report) shows the last seven UTC days, recent check scores, practice totals and a review queue. Follow a review link to retry a missed check. Passing clears the recommendation, and a later miss leaves earned XP intact. Use **Print or save PDF** to keep a private copy.
 
@@ -63,6 +71,8 @@ Sign in again and open [Administration](http://localhost:3000/admin). Use `demot
 
 In **Audit log**, filter by action, actor ID, subject or inclusive UTC dates. Copy account IDs from **Accounts**. Apply filters before exporting the current page of events. Keep audit exports private.
 
+In **Lesson history**, search by lesson name or ID and expand a title to compare stored revisions. The export contains version metadata and the names of changed fields. Run `python -m nx.cli review` with the API environment before publishing reviewed content. This checks local source files without modifying the database.
+
 ## Verification
 
 Use dedicated local development data with `AUTH_PROVIDER=local`, SMTP disabled and a private mailbox. The browser suite creates disposable accounts, tests the private mailbox and temporarily promotes its own test operator. It expects the native app at localhost:3000 and API at 127.0.0.1:8000 by default. Never point it at Firebase or a shared or hosted environment. See [isolated browser verification](docs/deployment/runbook.md#browser-machines) for alternate ports.
@@ -73,7 +83,8 @@ Use dedicated local development data with `AUTH_PROVIDER=local`, SMTP disabled a
 .venv\Scripts\ruff.exe format --check apps/api database tests scripts
 .venv\Scripts\mypy.exe apps/api
 .venv\Scripts\python.exe -m pytest -q
-node --test tests/unit/handshake.test.mjs tests/unit/calendar.test.mjs
+.venv\Scripts\python.exe -m nx.cli review
+node --test tests/unit/handshake.test.mjs tests/unit/calendar.test.mjs tests/unit/dns.test.mjs
 npm run lint
 npm run format:check
 npm run typecheck
@@ -91,6 +102,7 @@ Run the browser and read checks with the services up. Stop a running optimized N
 | Area | Entry point |
 | --- | --- |
 | Requirements and phases | [Product brief](docs/product.md), [milestones](docs/plan.md), [current evidence](PROJECT_STATUS.md) |
+| Enterprise continuation | [Roadmap](docs/enterprise-roadmap.md), [feature matrix](docs/feature-matrix.md), [architecture](docs/enterprise-architecture.md), [tracker](docs/implementation-tracker.md) |
 | System | [Architecture](docs/architecture/overview.md), [database and ER diagram](docs/architecture/schema.md), [HTTP contracts](docs/api/contracts.md) |
 | Interface | [Design system](docs/design-system.md), [web app](apps/web/src), [shared UI](packages/ui), [TCP engine](packages/visualization-engine) |
 | Education | [Curriculum and publishing](docs/curriculum/publishing.md), [private catalog](content/courses/catalog.json) |

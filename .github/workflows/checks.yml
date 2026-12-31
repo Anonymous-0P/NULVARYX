@@ -49,7 +49,7 @@ jobs:
           npm run format:check
           npm run lint
           npm run typecheck
-          node --test tests/unit/handshake.test.mjs tests/unit/calendar.test.mjs
+          node --test tests/unit/handshake.test.mjs tests/unit/calendar.test.mjs tests/unit/dns.test.mjs
           ruff format --check apps/api database tests scripts
           ruff check apps/api database tests scripts
           mypy apps/api
@@ -57,6 +57,7 @@ jobs:
           python -m pytest -q
           alembic upgrade head
           alembic check
+          python -m nx.cli review
           python -m nx.cli publish
           npm run build
       - run: npx playwright install --with-deps chromium

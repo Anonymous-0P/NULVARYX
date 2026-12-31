@@ -1,5 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode, Fragment } from "react";
+import {
+  Customize,
+  tabs,
+  usePreferences,
+  type Widget,
+} from "@/components/workspace-preferences";
+import { ActivitySummary } from "@/app/activity/summary";
+import { SkillProgress } from "./skill-progress";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -99,7 +107,9 @@ function LabProgress({ data }: { data: Progress }) {
 function Dashboard({ user, data }: { user: Person; data: Progress }) {
   const paths = usePaths();
   const plan = useStudyPlan(user);
-  const [tab, setTab] = useState("My path");
+  const preferences = usePreferences(user);
+  const [selected, setTab] = useState<string>();
+  const tab = selected ?? tabs[preferences.data?.start_tab ?? "path"];
   if (paths.error)
     return (
       <Problem text={errorText(paths.error)} retry={() => paths.refetch()} />
@@ -155,6 +165,95 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
     (i) => !i.completed_at && lookup(i.lesson_id),
   );
   const today = data.week.at(-1)?.date;
+  const widgets: Record<Widget, ReactNode> = {
+    study: (
+      <div className="panel unit">
+        <h3 className="row">
+          <CalendarDays />
+          Study activity
+        </h3>
+        <div className="week">
+          {data.week.map((d) => {
+            const date = new Date(d.date + "T12:00Z");
+            return (
+              <div
+                key={d.date}
+                aria-label={d.date + " · " + d.attempts + " attempts"}
+                title={d.date + " · " + d.attempts + " attempts"}
+              >
+                {date.toLocaleDateString("en", {
+                  weekday: "short",
+                  timeZone: "UTC",
+                })}
+                <span className={d.attempts ? "practiced" : ""}>
+                  {d.attempts ? <Check size={16} /> : date.getUTCDate()}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="fine">
+          {data.week.reduce((n, d) => n + d.attempts, 0)} checks attempted in 7
+          days · UTC
+        </p>
+        <div className="goal">
+          <strong>Weekly goal · {data.profile.hours}h</strong>
+          <p>{data.profile.goal}</p>
+          {target && today && (
+            <p className="fine">
+              {target.day < today
+                ? "Overdue"
+                : target.day === today
+                  ? "Due today"
+                  : "Up next"}{" "}
+              · <time dateTime={target.day}>{target.day}</time>
+              <br />
+              <Link href={"/learn/" + target.lesson_id}>
+                {lookup(target.lesson_id)?.title}
+              </Link>
+            </p>
+          )}
+          <div className="actions">
+            <Link href="/planner" className="text-link">
+              {target ? "Manage schedule" : "Schedule lessons"}{" "}
+              <ArrowRight size={14} />
+            </Link>
+            <Link href="/onboarding" className="text-link">
+              Edit goal
+            </Link>
+          </div>
+        </div>
+      </div>
+    ),
+    games: <StarProgress data={data} lessons={[...active.lessons, ...all]} />,
+    labs: <LabProgress data={data} />,
+    record: (
+      <div className="panel unit">
+        <h3 className="row">
+          <Trophy />
+          Learning record
+        </h3>
+        <div className="record split">
+          <span>Checks passed</span>
+          <strong>{done.size}</strong>
+        </div>
+        <div className="record split">
+          <span>Attempts</span>
+          <strong>{data.attempts}</strong>
+        </div>
+        <p className="fine">
+          {latest
+            ? "Last achievement · " + latest.title
+            : "Pass your first knowledge check to earn 100 XP."}
+        </p>
+        <Link className="text-link" href="/report">
+          View report <ArrowRight size={15} />
+        </Link>
+      </div>
+    ),
+    activity: <ActivitySummary user={user} />,
+    skills: <SkillProgress user={user} />,
+  };
   return (
     <div className="wrap page dashboard">
       <div className="dash-intro split">
@@ -171,6 +270,7 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
             <Flame />
             {data.streak}-day streak
           </span>
+          <Customize user={user} />
         </div>
       </div>
       <div className="dash-grid">
@@ -292,87 +392,13 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
           </div>
         </section>
         <aside className="study-sidebar">
-          <div className="panel unit">
-            <h3 className="row">
-              <CalendarDays />
-              Study activity
-            </h3>
-            <div className="week">
-              {data.week.map((d) => {
-                const date = new Date(d.date + "T12:00Z");
-                return (
-                  <div
-                    key={d.date}
-                    aria-label={d.date + " · " + d.attempts + " attempts"}
-                    title={d.date + " · " + d.attempts + " attempts"}
-                  >
-                    {date.toLocaleDateString("en", {
-                      weekday: "short",
-                      timeZone: "UTC",
-                    })}
-                    <span className={d.attempts ? "practiced" : ""}>
-                      {d.attempts ? <Check size={16} /> : date.getUTCDate()}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="fine">
-              {data.week.reduce((n, d) => n + d.attempts, 0)} checks attempted
-              in 7 days · UTC
-            </p>
-            <div className="goal">
-              <strong>Weekly goal · {data.profile.hours}h</strong>
-              <p>{data.profile.goal}</p>
-              {target && today && (
-                <p className="fine">
-                  {target.day < today
-                    ? "Overdue"
-                    : target.day === today
-                      ? "Due today"
-                      : "Up next"}{" "}
-                  · <time dateTime={target.day}>{target.day}</time>
-                  <br />
-                  <Link href={"/learn/" + target.lesson_id}>
-                    {lookup(target.lesson_id)?.title}
-                  </Link>
-                </p>
-              )}
-              <div className="actions">
-                <Link href="/planner" className="text-link">
-                  {target ? "Manage schedule" : "Schedule lessons"}{" "}
-                  <ArrowRight size={14} />
-                </Link>
-                <Link href="/onboarding" className="text-link">
-                  Edit goal
-                </Link>
-              </div>
-            </div>
-          </div>
-          <StarProgress data={data} lessons={[...active.lessons, ...all]} />
-          <LabProgress data={data} />
-          <div className="panel unit">
-            <h3 className="row">
-              <Trophy />
-              Learning record
-            </h3>
-            <div className="record split">
-              <span>Checks passed</span>
-              <strong>{done.size}</strong>
-            </div>
-            <div className="record split">
-              <span>Attempts</span>
-              <strong>{data.attempts}</strong>
-            </div>
-            <p className="fine">
-              {latest
-                ? "Last achievement · " + latest.title
-                : "Pass your first knowledge check to earn 100 XP."}
-            </p>
-            <Link className="text-link" href="/report">
-              View report <ArrowRight size={15} />
-            </Link>
-          </div>
+          {preferences.isPending ? (
+            <Loading label="Loading layout�" />
+          ) : (
+            (
+              preferences.data?.widgets ?? (Object.keys(widgets) as Widget[])
+            ).map((key) => <Fragment key={key}>{widgets[key]}</Fragment>)
+          )}
           {!user.verified && (
             <div className="unit verification">
               <h3>Verify your email</h3>
@@ -390,7 +416,7 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
 export default function Page() {
   return (
     <Protected>
-      {(user, data) => <Dashboard user={user} data={data} />}
+      {(user, data) => <Dashboard key={user.id} user={user} data={data} />}
     </Protected>
   );
 }

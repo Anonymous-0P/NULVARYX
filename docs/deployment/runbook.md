@@ -28,6 +28,7 @@ npm ci
 $env:PYTHONPATH = "apps/api"
 .venv\Scripts\alembic.exe upgrade head
 .venv\Scripts\alembic.exe check
+.venv\Scripts\python.exe -m nx.cli review
 .venv\Scripts\python.exe -m nx.cli publish
 .venv\Scripts\python.exe -m uvicorn nx.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
 ```
@@ -40,11 +41,19 @@ Open `/` with a fresh cookie jar. Confirm the light theme, locally served `/eart
 
 ## Study planner, reports and audit search
 
-1. Verify a backup and restore as described under maintenance. Apply `alembic upgrade head`, check for revision 0008 with `alembic current`, run `alembic check` and publish the catalog. Restart the API and rebuild Next with its intended upstream. The OpenAPI snapshot includes `study-plan`, `progress/checks`, `users/me/export` and `admin/audit/search`.
-2. With an isolated student, open `/planner`, schedule a lesson, change the date and reload. Check the dashboard's earliest unfinished target and the JSON download in settings. Verify the calendar file contains upcoming unfinished lessons only. The planner uses Monday–Sunday UTC weeks and catalog durations. It sends no reminders. Removing a date leaves progress untouched.
+1. Verify a backup and restore as described under maintenance. Apply `alembic upgrade head`, check for revision 0010 with `alembic current`, run `alembic check` and publish the catalog on new installations. Restart the API and rebuild Next with its intended upstream. The OpenAPI snapshot includes `study-plan`, `progress/checks`, `users/me/export` and `admin/audit/search`.
+2. With an isolated student, open `/planner`, schedule a lesson, change the date and reload. Check the dashboard's earliest unfinished target and the JSON download in settings. Verify the calendar file contains upcoming unfinished lessons only. The planner uses Monday–Sunday UTC weeks and catalog durations. Reminders stay inside the app. Removing a date leaves progress untouched.
 3. Miss a knowledge check, open `/report`, retry from the review queue and verify a pass. Confirm that credit appears once, the suggestion clears, and the planned item shows as completed. Inspect print preview. Store downloads and printouts privately. Account deletion cannot revoke local copies or imported events.
 4. In a disposable verified operator session, apply audit filters and export a page. Confirm a student cannot retrieve these events. Protect operator exports and keep filter bodies out of logs. Use `npm run test:e2e -- planner.spec.ts report.spec.ts audit.spec.ts` with the isolated local-provider setup below. The audit test temporarily promotes its own account.
 5. A downgrade to 0007 stops if any planned lessons exist. Preserve those records and use a compatible release or tested recovery procedure. Never clear plans to bypass the guard.
+
+## Personal workspace verification
+
+1. Use the isolated local-provider setup below for `npm run test:e2e -- workspace.spec.ts`. Verify anonymous reads of `users/me/workspace`, `notifications`, `progress/activity` and `progress/skills` return 401. Check the generated HTTP contract against the running service.
+2. Open **Customize** in two tabs, change the order in one and save. A different save in the other tab must report a conflict. Choose **Load latest layout** and reapply changes. Confirm month view, agenda filters and the keyboard date editor work after reload.
+3. Plan a lesson for today. Archive, restore, read and hide its reminder. Moving the date creates another event. Pass the lesson once and verify the completion, badge, calendar and skill detail. Repeating the check should leave XP unchanged. The bell refreshes on active queries roughly every minute. No mail job or background service is needed.
+4. Verify another student cannot read these records or act on the first student's event ID. Check the export in Settings. Deleting a disposable student must remove the associated layout and notice records. Preserve any operator downloads privately.
+5. Revisions 0009 and 0010 stop a downgrade that would drop notification or layout records. Keep the schema and use a compatible application build. Never truncate preference tables to force rollback. The new projections need no backfill or catalog rewrite.
 
 ## Browser machines
 
@@ -99,6 +108,12 @@ This repository is a local development pilot. Do not publish the development sta
 5. App suspensions and device revocation take effect locally. A provider password change revokes old app sessions on the next successful login. External disablement or deletion alone may leave an app session usable for up to one hour. Suspend in the app as well for immediate response. If remote deletion succeeds and the database commit fails, suspend the remaining profile and reconcile before permitting reuse.
 
 ## Academy checks
+
+Run `python -m nx.cli review` in the API environment. The check reads the two private source files, validates structure, plain text, HTTPS references, distinct IDs and path membership, and matches each game's lesson version and heading. It prints counts on success without writing database rows. Inspect failures privately. Human review still covers originality, sources, accuracy, accessibility and grading. The publisher repeats validation and checks immutable revisions and existing assessments in a transaction.
+
+Keep the two course files, API and browser build together. After a backup and restore check, publish the reviewed catalog locally using `python -m nx.cli publish` and restart the API to refresh the game cache. At `/learn/dns`, confirm a 60-second TTL produces a cache hit after 30 seconds and a new lookup at 60 seconds. Confirm a saved trace resumes and both DNS games still load. The previous API understands only TCP states. Preserve newer JSON records and use a compatible application build for recovery.
+
+In **Administration → Lesson history**, search for DNS. An upgraded installation has versions 1 and 2 with a changed visual field. A new installation can start at 2. Confirm only stored revision metadata appears in the export. History is read-only and cannot publish or restore content. Run `npm run test:e2e -- dns.spec.ts audit.spec.ts` on isolated local identity fixtures.
 
 Before enabling concept games, back up the local cluster and verify a restore. Apply `alembic upgrade head` with `PYTHONPATH=apps/api`, check that revision 0007 or later is applied and run `python -m nx.cli publish`. Keep both course JSON files on the API host and restart the API after changes. The publisher checks the game sets against the lesson revisions. Rebuild the web app with the intended API origin. A downgrade of 0007 refuses to drop earned stars. Use a compatible version and tested backup for recovery.
 

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { DNSSettings } from "@shared/visualization-engine/dns";
 
 export interface Person {
   id: string;
@@ -48,7 +49,7 @@ export interface Lesson extends Summary {
     hint: string;
     terms: Record<string, string>;
     reference: { name: string; url: string };
-    visual: "tcp" | null;
+    visual: "tcp" | "dns" | null;
   };
   questions: {
     id: string;
@@ -97,7 +98,7 @@ export interface Progress {
     completed_at: string | null;
     updated_at: string;
     step: number;
-    simulation: { client: number; server: number } | null;
+    simulation: { client: number; server: number } | DNSSettings | null;
   }[];
   notes: Record<string, string>;
   bookmarks: string[];

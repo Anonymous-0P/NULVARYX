@@ -15,7 +15,8 @@
 - [Labs](http://localhost:3000/labs) includes 15 Linux machine templates, 50 server-graded challenges, hints, catalog search, difficulty and progress filters, capture history, continuation and review. Activity and credit follow the learner across machines and appear on the dashboard and in the learning export.
 - All 23 concept sections have inline practice games. Signed-in learners can earn one star per game, replay and resume unfinished sections from the dashboard. Guest practice stays in the current lesson.
 - Private [study planner](http://localhost:3000/planner) with target dates and calendar download, [learning report](http://localhost:3000/report) with review queue and print layout, and administrator audit search.
-- Eight Alembic revisions, 33 mapped application tables, [physical ER diagram](docs/architecture/erd.md) and [OpenAPI snapshot](docs/api/openapi.json). Native startup scripts, CI workflow and [operations guide](docs/deployment/runbook.md).
+- Personal dashboard, monthly agenda, [skill tree](http://localhost:3000/skills), [activity](http://localhost:3000/activity) and [private inbox](http://localhost:3000/notifications). See the [implementation tracker](docs/implementation-tracker.md) for continuation.
+- Ten Alembic revisions, 36 mapped application tables, [physical ER diagram](docs/architecture/erd.md) and [OpenAPI snapshot](docs/api/openapi.json). Native startup scripts, CI workflow and [operations guide](docs/deployment/runbook.md).
 
 ## Decisions and in-progress work
 
@@ -130,3 +131,36 @@ Verified platform administrators can filter audit events by action, actor ID, su
 | Local preview | Health, homepage, planner, report, admin and 11-lesson catalog returned 200. The live OpenAPI matched the snapshot. Anonymous study plan, learning export, check history and admin audit requests returned 401. Checked 41 static browser assets for configured private keys, database markers and private catalog paths. No matches found. |
 
 Calendar downloads are one-time snapshots. Reimporting may create duplicates. No reminders, synchronization or time tracking are enabled. Native calendar import, physical printing, live Firebase and Google sign-in, additional browser engines, manual screen-reader review, hosted CI, production load and independent security testing remain unverified. The pilot remains local. See the [runbook](docs/deployment/runbook.md#study-planner-reports-and-audit-search).
+
+## Personal learning workspace
+
+Resumed from `70ef7cf` at revision 0008. Added an owner-specific dashboard layout and tab, monthly planning with drag or edit, activity calendar, missions, badges, a skill tree and in-app notices. Saved layouts reject stale writes. The export includes the current workspace and notifications. Study dates, lesson credit and streak rules remain intact. Notifications apply only inside the application. The enterprise planning files were missing, so the [roadmap](docs/enterprise-roadmap.md), [architecture](docs/enterprise-architecture.md), [tracker](docs/implementation-tracker.md) and [feature matrix](docs/feature-matrix.md) now record the local baseline and the work still gated.
+
+| Check | Local Windows outcome |
+| --- | --- |
+| Database | Cold restore compared 34 public tables including Alembic and 447 rows before the additive 0009 and 0010 upgrade. Current revision 0010 and schema comparison passed. Downgrade guards for saved preferences and notification states passed on a disposable schema. Generated 51 API paths and 36 application tables. |
+| API and dependencies | 42 Python tests passed. Fixed a timezone-sensitive timestamp comparison in the activity test. Ruff and formatting passed on 49 files, mypy on 23 sources. pip check, pip-audit and npm audit passed. pip-audit recommends hashes for locked requirements. |
+| Web | Prettier, ESLint, TypeScript, guest assets, optimized Next build and four Node tests passed. Node reported the existing calendar module type warning. After narrowing a checkbox selector and fixing in-flight preference feedback, all 22 Edge tests passed in 2.8 minutes using local identity and an isolated database schema. Tests include 23 games, 15 guests, owner settings, conflict handling, rescheduling, inbox actions and a new award. |
+| Accessibility and layout | Automated accessibility scans on the five new or extended views passed at 320 px dark and 1366 px light. The dashboard, layout editor, month planner, activity, skill map, skill list and inbox passed 336 horizontal overflow checks at 24 widths from 320 through 3840 px in both themes. Inspected desktop and mobile renders. |
+
+External notification delivery, live identity exchanges, manual screen-reader review, physical touch devices, other browser engines, hosted CI, load tests, isolation and independent security acceptance remain outside this local verification. See the [workspace runbook](docs/deployment/runbook.md#personal-workspace-verification).
+
+## DNS educational model
+
+Extended the existing [DNS lesson](http://localhost:3000/learn/dns) with a fixed lookup, referrals and TTL comparison based on the lesson’s [RFC 1034 reference](https://www.rfc-editor.org/rfc/rfc1034#section-5). The model uses a single cached A record, discards referrals, assumes no network delay and accepts only bounded numeric controls. No network queries are issued. The common lesson save queue retains the trace position in existing JSON. Tests cover TTL equality, expiry, owner access, cross-model denial and guest reset.
+
+Local publication retained revision 1 and added revision 2. A transaction compared all mapped tables before committing. Only the DNS lesson pointer, a new content revision and a publication audit entry changed. No schema change was needed. The dedicated Edge test passed keyboard navigation, persistence and automated checks at 320 and 1366 px. Six Node and 44 Python tests passed. The optimized build, TypeScript, ESLint, Prettier, mypy and Ruff passed.
+
+## Catalog validation and revision history
+
+Added `python -m nx.cli review` and integrated it into publication and the CI definition. The local validation checks all 11 lessons across three paths. The administrator's **Lesson history** tab supports title or ID search, paging, keyboard expansion and a metadata export. Only a verified platform administrator can read revision metadata. Earlier lesson bodies and grading data stay server-side. No publishing capability or additional role was enabled.
+
+| Check | Local Windows outcome |
+| --- | --- |
+| Backend | 46 Python tests passed, including unknown paths, repeated modules, mismatched game versions, unsafe references, invalid content, error privacy, authorization loss, paging and revision comparison. Automated upgrade → base → head and repeat publication ran on a disposable schema. Alembic current reported 0010 and check found no pending changes. Ruff formatting and lint passed on 51 files and mypy on 23 sources. |
+| Web | TypeScript, Prettier, ESLint and optimized build passed. All six Node tests passed. Updated CI to include the DNS cases. The DNS diagram passed 48 additional overflow checks at 24 widths in both themes. The mobile operator journey passed keyboard interaction, export field checks and automated accessibility scanning. |
+| Final browser run | All 23 Edge tests passed in 2.8 minutes with a disposable PostgreSQL schema, local authentication and mail isolated from the pilot. The test services stopped and the temporary schema was removed. |
+| Restored preview | Rebuilt for the regular API and ran both services in managed sessions bound to loopback. The live definition matched 52 documented paths. Twelve pages returned 200, nine anonymous private reads returned 401 with no-store, and 47 browser assets passed private marker checks. The 11 lessons included 23 games, two models and no private grading fields. Edge verified the guest DNS cache hit, both DNS boards and login return links for Skills, Notifications and Activity. Git diff whitespace checks passed. |
+| Loopback read check | 120 successful reads from eight concurrent clients, local p95 270.7 ms. Covers health, learning paths, the TCP lesson and courses. This is a local smoke check only. |
+
+The pilot still needs human review of new curriculum, independently verified security and isolation controls, deployment rehearsal and production acceptance. Live provider sign-in, outbound delivery, additional browser engines, physical touch devices, manual assistive technology, hosted CI and production load were not tested.

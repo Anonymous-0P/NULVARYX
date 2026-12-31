@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from time import time
 
 from pydantic import Field, model_validator
@@ -61,8 +62,77 @@ class Article(Input):
     questions: list[Key] = Field(min_length=2)
 
 
+class SourceCourse(Input):
+    id: str = Field(pattern=r"^[a-z0-9-]{1,80}$")
+    title: str
+    level: int = Field(ge=0)
+    lessons: list[Article] = Field(min_length=1)
+
+
+class SourcePath(Input):
+    id: str = Field(pattern=r"^[a-z0-9-]{1,80}$")
+    title: str
+    description: str
+    role: str
+    modules: list[str] = Field(min_length=1)
+
+
+class Catalog(Input):
+    courses: list[SourceCourse] = Field(min_length=1)
+    paths: list[SourcePath] = Field(min_length=1)
+
+
+def plain(value: object) -> None:
+    if isinstance(value, dict):
+        for key, item in value.items():
+            plain(key)
+            plain(item)
+    elif isinstance(value, list):
+        for item in value:
+            plain(item)
+    elif isinstance(value, str) and (
+        not value.strip()
+        or re.search(r"<\s*(?:[a-zA-Z!/?]|>)|[\x00-\x08\x0b\x0c\x0e-\x1f]", value)
+    ):
+        raise ValueError("Expected nonempty plain text")
+
+
+def review() -> Catalog:
+    """Validate the operator's source files without printing private fields."""
+    try:
+        raw = json.loads((ROOT / "content/courses/catalog.json").read_text(encoding="utf8"))
+        plain(raw)
+        source = Catalog.model_validate(raw, strict=True)
+        games = game_catalog()
+        for entry in games.values():
+            plain(entry.model_dump(mode="json"))
+    except (ValueError, OSError, RecursionError):
+        raise ValueError("Check the private catalog structure and plain text fields.") from None
+    if len({course.id for course in source.courses}) != len(source.courses):
+        raise ValueError("Duplicate course identifier")
+    if len({path.id for path in source.paths}) != len(source.paths):
+        raise ValueError("Duplicate path identifier")
+    seen: set[str] = set()
+    for course in source.courses:
+        for article in course.lessons:
+            key = article.id
+            ref = article.content.reference.url
+            if key in seen or ref.scheme != "https" or ref.username or ref.password:
+                raise ValueError(f"Check identifier and HTTPS reference for {key}")
+            seen.add(key)
+            if key not in games:
+                raise ValueError(f"Missing practice games for {key}")
+            games[key].verify(article.version, [s.heading for s in article.content.sections])
+    for path in source.paths:
+        if len(set(path.modules)) != len(path.modules) or not set(path.modules) <= seen:
+            raise ValueError(f"Check lesson references for {path.id}")
+    if seen != {key for path in source.paths for key in path.modules}:
+        raise ValueError("Each published lesson needs a learning path")
+    return source
+
+
 def publish(db: Session):
-    catalog = json.loads((ROOT / "content/courses/catalog.json").read_text(encoding="utf8"))
+    catalog = review()
     for role in [
         "student",
         "instructor",
@@ -80,24 +150,12 @@ def publish(db: Session):
     db.merge(RolePermission(role_id="platform-admin", permission_id="platform.manage"))
     db.merge(RolePermission(role_id="student", permission_id="machines.use"))
     db.execute(update(Lesson).values(published=False))
-    seen: set[str] = set()
-    for course in catalog["courses"]:
-        articles = course.pop("lessons")
-        db.merge(Course(**course))
+    for course in catalog.courses:
+        db.merge(Course(**course.model_dump(exclude={"lessons"})))
         db.flush()
-        for position, raw in enumerate(articles):
-            article = Article.model_validate(raw)
+        for position, article in enumerate(course.lessons):
             key = article.id
-            if key in seen or article.content.reference.url.scheme != "https":
-                raise ValueError(f"Invalid lesson {key}")
-            seen.add(key)
-            entry = game_catalog().get(key)
-            if not entry:
-                raise ValueError(f"Missing practice games for {key}")
-            entry.verify(article.version, [s.heading for s in article.content.sections])
-            db.merge(
-                Module(id=key, course_id=course["id"], position=position, title=article.title)
-            )
+            db.merge(Module(id=key, course_id=course.id, position=position, title=article.title))
             db.flush()
             db.merge(
                 Lesson(
@@ -155,23 +213,25 @@ def publish(db: Session):
                             correct=j == q.correct,
                         )
                     )
-    for index, path in enumerate(catalog["paths"]):
-        modules = path.pop("modules")
-        if not modules or not set(modules) <= seen:
-            raise ValueError("Unknown or empty learning path")
-        db.merge(Pathway(position=index, **path))
+    for index, path in enumerate(catalog.paths):
+        db.merge(Pathway(position=index, **path.model_dump(exclude={"modules"})))
         db.flush()
-        db.execute(delete(PathModule).where(PathModule.path_id == path["id"]))
-        for position, module in enumerate(modules):
-            db.add(PathModule(path_id=path["id"], module_id=module, position=position))
-    audit(db, None, "catalog.published", str(len(seen)))
+        db.execute(delete(PathModule).where(PathModule.path_id == path.id))
+        for position, module in enumerate(path.modules):
+            db.add(PathModule(path_id=path.id, module_id=module, position=position))
+    audit(db, None, "catalog.published", str(sum(len(c.lessons) for c in catalog.courses)))
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["publish", "promote", "demote", "prune"])
+    parser.add_argument("action", choices=["review", "publish", "promote", "demote", "prune"])
     parser.add_argument("email", nargs="?")
     args = parser.parse_args()
+    if args.action == "review":
+        source = review()
+        count = sum(len(c.lessons) for c in source.courses)
+        print(f"Source checks passed for {count} lessons and {len(source.paths)} paths.")
+        return
     with SessionLocal.begin() as db:
         if args.action == "publish":
             publish(db)

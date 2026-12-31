@@ -29,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { Simulator } from "./simulator";
+import { DNSModel } from "./dns-model";
 import { ConceptGame, GameTrail } from "./concept-game";
 import {
   useMe,
@@ -189,7 +190,7 @@ type Changes = {
   note?: string;
   bookmark?: boolean;
   step?: number;
-  simulation?: { client: number; server: number };
+  simulation?: NonNullable<Progress["records"][number]["simulation"]>;
 };
 function Reader({
   lesson,
@@ -468,10 +469,24 @@ function Reader({
             stars={stars}
             guest={!user}
           />
-          {content.visual && (
+          {content.visual === "dns" && (
+            <DNSModel
+              initial={
+                record?.simulation && "model" in record.simulation
+                  ? record.simulation
+                  : undefined
+              }
+              onChange={(simulation) => save({ simulation })}
+            />
+          )}
+          {content.visual === "tcp" && (
             <Simulator
               initial={record?.step ?? 0}
-              parameters={record?.simulation}
+              parameters={
+                record?.simulation && "client" in record.simulation
+                  ? record.simulation
+                  : undefined
+              }
               onStep={(step, simulation) => save({ step, simulation })}
             />
           )}

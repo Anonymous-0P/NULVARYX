@@ -11,6 +11,7 @@ from .db import settings
 from .education import dashboard
 from .mail import issue
 from .models import EmailToken, LoginSession, RateLimit, User, UserRole
+from .notifications import NotificationCenter, notification_center
 from .planner import StudyPlan, is_student, study_plan
 from .schemas import Dashboard
 from .security import (
@@ -33,6 +34,7 @@ from .security import (
     person,
     throttle_auth,
 )
+from .workspace import Workspace, workspace
 
 router = APIRouter(tags=["Identity"])
 Password = Annotated[str, Field(min_length=12, max_length=128)]
@@ -258,6 +260,8 @@ class LearningExport(BaseModel):
     account: Person
     learning: Dashboard
     study_plan: StudyPlan
+    workspace: Workspace
+    notifications: NotificationCenter
 
 
 @router.get("/users/me/export")
@@ -266,6 +270,8 @@ def export_learning(db: DB, user: Me) -> LearningExport:
         account=person(db, user),
         learning=dashboard(db, user),
         study_plan=study_plan(db, user) if is_student(db, user) else StudyPlan(items=[]),
+        workspace=workspace(db, user),
+        notifications=notification_center(db, user),
     )
 
 

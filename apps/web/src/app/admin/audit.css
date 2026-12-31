@@ -1,3 +1,44 @@
+.admin .path-tabs {
+  flex-wrap: wrap;
+  height: auto;
+}
+.history-list {
+  margin-block: 20px;
+  overflow-wrap: anywhere;
+}
+.history-list details {
+  border-bottom: 1px solid var(--line);
+  padding-block: 16px;
+}
+.history-list summary {
+  cursor: pointer;
+}
+.history-list summary .fine {
+  display: block;
+  margin: 4px 0 0 20px;
+}
+.history-list ol {
+  padding: 0;
+  margin-block: 12px;
+}
+.history-list li {
+  display: grid;
+  grid-template-columns: minmax(190px, 30%) 1fr;
+  gap: 8px;
+  padding: 14px 20px;
+  background: var(--raised);
+}
+.history-list li + li {
+  border-top: 1px solid var(--line);
+}
+.history-list .text-link {
+  margin-left: 20px;
+}
+@media (max-width: 620px) {
+  .history-list li {
+    grid-template-columns: 1fr;
+  }
+}
 .audit-filters {
   padding: 20px;
   margin-bottom: 20px;

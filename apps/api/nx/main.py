@@ -3,7 +3,18 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from . import admin, auth, contact, education, machines, planner
+from . import (
+    activity,
+    admin,
+    auth,
+    contact,
+    education,
+    machines,
+    notifications,
+    planner,
+    skills,
+    workspace,
+)
 from .db import settings
 from .security import DB
 
@@ -66,5 +77,9 @@ for routes in [
     contact.router,
     machines.router,
     planner.router,
+    activity.router,
+    skills.router,
+    notifications.router,
+    workspace.router,
 ]:
     app.include_router(routes, prefix=prefix)

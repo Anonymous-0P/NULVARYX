@@ -161,7 +161,7 @@
           "id": "dns",
           "title": "From a name to an address",
           "minutes": 8,
-          "version": 1,
+          "version": 2,
           "content": {
             "objective": "Trace an uncached DNS lookup and predict when a cached answer can be reused.",
             "prerequisite": "No prior experience needed.",
@@ -185,7 +185,7 @@
               "name": "RFC 1034 · Domain names",
               "url": "https://www.rfc-editor.org/rfc/rfc1034#section-5"
             },
-            "visual": null
+            "visual": "dns"
           },
           "questions": [
             {

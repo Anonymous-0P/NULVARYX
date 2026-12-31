@@ -1549,6 +1549,83 @@
         }
       }
     },
+    "/api/v1/admin/lessons/history": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "History",
+        "description": "Show stored revision metadata only. Keep authored bodies and grading data private.",
+        "operationId": "history_api_v1_admin_lessons_history_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "tags": [
@@ -2587,6 +2664,495 @@
           }
         }
       }
+    },
+    "/api/v1/progress/activity": {
+      "get": {
+        "tags": [
+          "Academy"
+        ],
+        "summary": "Activity",
+        "description": "Thirteen UTC calendar weeks through today and all-time first-credit badges.",
+        "operationId": "activity_api_v1_progress_activity_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/progress/skills": {
+      "get": {
+        "tags": [
+          "Academy"
+        ],
+        "summary": "Skills",
+        "description": "Current lesson revision, course and private evidence for each available skill.",
+        "operationId": "skills_api_v1_progress_skills_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillTree"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Notification Center",
+        "operationId": "notification_center_api_v1_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationCenter"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/preferences": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Choose",
+        "operationId": "choose_api_v1_notifications_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Read All",
+        "operationId": "read_all_api_v1_notifications_read_all_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/{ident}": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Update",
+        "operationId": "update_api_v1_notifications__ident__patch",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Remove",
+        "operationId": "remove_api_v1_notifications__ident__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/workspace": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Workspace",
+        "operationId": "workspace_api_v1_users_me_workspace_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Personalize",
+        "operationId": "personalize_api_v1_users_me_workspace_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Workspace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Conflicting change"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2625,6 +3191,108 @@
           "items"
         ],
         "title": "Accounts"
+      },
+      "ActivityDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 0
+          },
+          "passes": {
+            "type": "integer",
+            "title": "Passes",
+            "default": 0
+          },
+          "stars": {
+            "type": "integer",
+            "title": "Stars",
+            "default": 0
+          },
+          "flags": {
+            "type": "integer",
+            "title": "Flags",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "title": "ActivityDay"
+      },
+      "ActivityOverview": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/Mission"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/Mission"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/Badge"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "xp": {
+            "type": "integer",
+            "title": "Xp"
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "next_level_xp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Level Xp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "days",
+          "daily",
+          "weekly",
+          "badges",
+          "xp",
+          "level",
+          "next_level_xp"
+        ],
+        "title": "ActivityOverview"
       },
       "AuditPage": {
         "properties": {
@@ -2731,6 +3399,52 @@
         "type": "object",
         "title": "AuditSearch"
       },
+      "Badge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "current": {
+            "type": "integer",
+            "title": "Current"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "earned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "current",
+          "target",
+          "description",
+          "earned_at"
+        ],
+        "title": "Badge"
+      },
       "CheckScore": {
         "properties": {
           "score": {
@@ -2832,7 +3546,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "tcp"
+                "enum": [
+                  "tcp",
+                  "dns"
+                ]
               },
               {
                 "type": "null"
@@ -2884,6 +3601,43 @@
           "lessons"
         ],
         "title": "CourseSummary"
+      },
+      "DNSSettings": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "const": "dns",
+            "title": "Model"
+          },
+          "ttl": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 30.0,
+            "title": "Ttl"
+          },
+          "elapsed": {
+            "type": "integer",
+            "multipleOf": 15.0,
+            "maximum": 180.0,
+            "minimum": 0.0,
+            "title": "Elapsed"
+          },
+          "position": {
+            "type": "integer",
+            "maximum": 16.0,
+            "minimum": 0.0,
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "ttl",
+          "elapsed",
+          "position"
+        ],
+        "title": "DNSSettings"
       },
       "Dashboard": {
         "properties": {
@@ -3349,6 +4103,27 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HistoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LessonHistory"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "HistoryPage"
+      },
       "Input": {
         "properties": {},
         "additionalProperties": false,
@@ -3425,13 +4200,21 @@
           },
           "study_plan": {
             "$ref": "#/components/schemas/StudyPlan"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/Workspace"
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/NotificationCenter"
           }
         },
         "type": "object",
         "required": [
           "account",
           "learning",
-          "study_plan"
+          "study_plan",
+          "workspace",
+          "notifications"
         ],
         "title": "LearningExport"
       },
@@ -3465,6 +4248,42 @@
           "recent"
         ],
         "title": "LessonChecks"
+      },
+      "LessonHistory": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "type": "array",
+            "title": "Revisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "published",
+          "version",
+          "revisions"
+        ],
+        "title": "LessonHistory"
       },
       "LessonView": {
         "properties": {
@@ -3655,6 +4474,34 @@
         ],
         "title": "Message"
       },
+      "Mission": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "current": {
+            "type": "integer",
+            "title": "Current"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "current",
+          "target"
+        ],
+        "title": "Mission"
+      },
       "ModuleSummary": {
         "properties": {
           "id": {
@@ -3677,6 +4524,144 @@
           "course_id"
         ],
         "title": "ModuleSummary"
+      },
+      "Notification": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "badge_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "today",
+              "overdue",
+              "completed",
+              "badge"
+            ],
+            "title": "Kind"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unread",
+              "read",
+              "archived"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "lesson_id",
+          "badge_id",
+          "title",
+          "kind",
+          "day",
+          "state"
+        ],
+        "title": "Notification"
+      },
+      "NotificationCenter": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/NotificationPreferences"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "preferences",
+          "unread"
+        ],
+        "title": "NotificationCenter"
+      },
+      "NotificationChange": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "unread",
+              "read",
+              "archived"
+            ],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "NotificationChange"
+      },
+      "NotificationPreferences": {
+        "properties": {
+          "reminders": {
+            "type": "boolean",
+            "title": "Reminders"
+          },
+          "completions": {
+            "type": "boolean",
+            "title": "Completions"
+          },
+          "badges": {
+            "type": "boolean",
+            "title": "Badges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reminders",
+          "completions",
+          "badges"
+        ],
+        "title": "NotificationPreferences"
       },
       "Overview": {
         "properties": {
@@ -4170,9 +5155,13 @@
                 "$ref": "#/components/schemas/TCPSettings"
               },
               {
+                "$ref": "#/components/schemas/DNSSettings"
+              },
+              {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Simulation"
           }
         },
         "type": "object",
@@ -4310,6 +5299,62 @@
         ],
         "title": "Result"
       },
+      "Revision": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sections": {
+            "type": "integer",
+            "title": "Sections"
+          },
+          "visual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visual"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "created_at",
+          "sections",
+          "visual",
+          "previous",
+          "changes"
+        ],
+        "title": "Revision"
+      },
       "Run": {
         "properties": {
           "id": {
@@ -4354,6 +5399,132 @@
           "text"
         ],
         "title": "Section"
+      },
+      "SkillNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "module_id": {
+            "type": "string",
+            "title": "Module Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "course_id": {
+            "type": "string",
+            "title": "Course Id"
+          },
+          "course": {
+            "type": "string",
+            "title": "Course"
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "objective": {
+            "type": "string",
+            "title": "Objective"
+          },
+          "prerequisite": {
+            "type": "string",
+            "title": "Prerequisite"
+          },
+          "previous_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Id"
+          },
+          "started": {
+            "type": "boolean",
+            "title": "Started"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "stars": {
+            "type": "integer",
+            "title": "Stars"
+          },
+          "games": {
+            "type": "integer",
+            "title": "Games"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "minutes",
+          "module_id",
+          "name",
+          "course_id",
+          "course",
+          "level",
+          "objective",
+          "prerequisite",
+          "previous_id",
+          "started",
+          "completed_at",
+          "stars",
+          "games"
+        ],
+        "title": "SkillNode"
+      },
+      "SkillTree": {
+        "properties": {
+          "recommended_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SkillNode"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recommended_id",
+          "items"
+        ],
+        "title": "SkillTree"
       },
       "Star": {
         "properties": {
@@ -4437,9 +5608,13 @@
                 "$ref": "#/components/schemas/TCPSettings"
               },
               {
+                "$ref": "#/components/schemas/DNSSettings"
+              },
+              {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Simulation"
           },
           "bookmark": {
             "anyOf": [
@@ -4692,6 +5867,59 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Workspace": {
+        "properties": {
+          "widgets": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "study",
+                "games",
+                "labs",
+                "record",
+                "activity",
+                "skills"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Widgets"
+          },
+          "start_tab": {
+            "type": "string",
+            "enum": [
+              "path",
+              "bookmarks",
+              "recent"
+            ],
+            "title": "Start Tab"
+          },
+          "calendar_view": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month"
+            ],
+            "title": "Calendar View"
+          },
+          "revision": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "widgets",
+          "start_tab",
+          "calendar_view",
+          "revision"
+        ],
+        "title": "Workspace"
       }
     },
     "securitySchemes": {

@@ -82,9 +82,14 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
   const router = useRouter();
   const params = useSearchParams();
   const path = params.get("path");
-  const destination = ["labs", "planner", "report"].find(
-    (item) => item === params.get("next"),
-  );
+  const destination = [
+    "labs",
+    "planner",
+    "report",
+    "skills",
+    "activity",
+    "notifications",
+  ].find((item) => item === params.get("next"));
   const lesson = params.get("lesson")?.match(/^[a-z0-9-]{1,50}$/)?.[0];
   const suffix = destination
     ? "?next=" + destination
@@ -265,10 +270,15 @@ export function Protected({
 }) {
   const user = useMe();
   const path = usePathname();
-  const loginHref =
-    path === "/planner" || path === "/report"
-      ? "/login?next=" + path.slice(1)
-      : "/login";
+  const loginHref = [
+    "/planner",
+    "/report",
+    "/skills",
+    "/activity",
+    "/notifications",
+  ].includes(path)
+    ? "/login?next=" + path.slice(1)
+    : "/login";
   const progress = useProgress(user.data);
   const error = user.error || progress.error;
   if (error)

@@ -1,5 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Customize } from "@/components/workspace-preferences";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, Check, MonitorSmartphone, Trash2, Mail } from "lucide-react";
@@ -175,10 +177,24 @@ function Account({ user }: { user: Person }) {
         )}
       </section>
       <section className="panel unit stack">
+        <h2>Learning workspace</h2>
+        <p>
+          Choose the dashboard widgets you see, your starting tab and the
+          planner view for this account.
+        </p>
+        <div className="actions">
+          <Customize user={user} />
+          <Link href="/notifications" className="text-link">
+            Notification preferences
+          </Link>
+        </div>
+      </section>
+      <section className="panel unit stack">
         <h2>Privacy and data</h2>
         <p>
-          Download your profile, saved notes, bookmarks, study plan and progress
-          summary. Only share this file with people you trust.
+          Download your profile, saved notes, bookmarks, study plan, workspace
+          preferences, notifications and progress summary. Only share this file
+          with people you trust.
         </p>
         <div className="actions">
           <Button

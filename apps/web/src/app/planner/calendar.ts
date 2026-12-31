@@ -21,6 +21,21 @@ export function monday(day: string) {
   return offset(day, -((new Date(day).getUTCDay() + 6) % 7));
 }
 
+export function monthStart(day: string, shift = 0) {
+  const date = new Date(day);
+  date.setUTCMonth(date.getUTCMonth() + shift, 1);
+  return date.toISOString().slice(0, 10);
+}
+
+export function monthGrid(day: string) {
+  const start = monthStart(day);
+  const end = offset(monthStart(day, 1), -1);
+  const first = monday(start);
+  const last = offset(monday(end), 6);
+  const count = (Date.parse(last) - Date.parse(first)) / 86400000 + 1;
+  return Array.from({ length: count }, (_, i) => offset(first, i));
+}
+
 // Fold iCalendar lines at 75 UTF-8 octets without splitting code points.
 function fold(line: string) {
   const encoder = new TextEncoder();

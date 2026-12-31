@@ -64,6 +64,20 @@ class Profile(Base):
     __table_args__ = (CheckConstraint("hours BETWEEN 1 AND 40"),)
 
 
+class WorkspacePreference(Base):
+    __tablename__ = "workspace_preferences"
+    user_id: Mapped[UserKey]
+    widgets: Mapped[list[str]] = mapped_column(JSON)
+    start_tab: Mapped[str] = mapped_column(String(16))
+    calendar_view: Mapped[str] = mapped_column(String(8))
+    revision: Mapped[int]
+    __table_args__ = (
+        CheckConstraint("revision > 0"),
+        CheckConstraint("start_tab IN ('path', 'bookmarks', 'recent')"),
+        CheckConstraint("calendar_view IN ('week', 'month')"),
+    )
+
+
 class Role(Base):
     __tablename__ = "roles"
     id: Mapped[Slug]

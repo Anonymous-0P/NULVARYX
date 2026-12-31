@@ -178,7 +178,7 @@ const pages: Record<string, PageContent> = {
       ],
       [
         "Read your results",
-        "Each first passing lesson awards 100 XP. A practice day counts at least one submitted check, measured in UTC. Repeating a check can extend practice but earns no additional points. These records do not certify job readiness.",
+        "Each first passing lesson awards 100 XP. The check streak counts days with a submitted check. Activity also counts new game stars and lab flags as practice. Dates use UTC. Repeat checks and badges award no extra XP. These records do not certify job readiness.",
         "Explore careers",
         "/careers",
       ],
@@ -231,7 +231,7 @@ const pages: Record<string, PageContent> = {
     sections: [
       [
         "Account and learning records",
-        "We store your name, email, account details, browser sessions, goals, study preferences, lesson dates, notes, bookmarks, quiz responses and progress. Labs records temporary machine assignments, flag credit and activity events. Terminal commands stay in your browser.",
+        "We store your name, email, account details, browser sessions, goals, workspace and notification preferences, notification states, lesson dates, notes, bookmarks, quiz responses and progress. Labs records temporary machine assignments, flag credit and activity events. Terminal commands stay in your browser.",
       ],
       [
         "Cookies and service providers",

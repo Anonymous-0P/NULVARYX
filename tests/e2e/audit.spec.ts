@@ -109,6 +109,47 @@ test("verified administrator filters and exports exact audit events on mobile", 
     await expect(
       page.getByRole("table", { name: "Audit events" }),
     ).toContainText("operator.promote");
+    await page.getByRole("button", { name: "Lesson history" }).click();
+    const history = page.getByRole("region", { name: "Lesson history" });
+    await expect(history.locator("details")).toHaveCount(10);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(history.locator("details")).toHaveCount(1);
+    await page.getByLabel("Search lesson history").fill("dns");
+    await history
+      .locator("summary")
+      .filter({ hasText: "From a name to an address" })
+      .press("Enter");
+    await expect(history.getByText("v2 · Current")).toBeVisible();
+    await expect(history).toContainText("DNS model");
+    await expect(history.getByRole("link")).toHaveAttribute(
+      "href",
+      "/learn/dns",
+    );
+    const report = page.waitForEvent("download");
+    await download.click();
+    const content = JSON.parse(
+      readFileSync(await (await report).path(), "utf8"),
+    );
+    expect(content.total).toBe(1);
+    expect(Object.keys(content.items[0].revisions[0]).sort()).toEqual([
+      "changes",
+      "created_at",
+      "previous",
+      "sections",
+      "version",
+      "visual",
+    ]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    const scan = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(
+      scan.violations.map((v) => [v.id, v.nodes[0].failureSummary]),
+    ).toEqual([]);
   } finally {
     role("demote");
     await page.request.post("/api/v1/auth/login", {

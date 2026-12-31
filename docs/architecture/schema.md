@@ -54,9 +54,21 @@ Revision 0006 widens the objective constraint to 1–4 and adds `machine_activit
 
 Revision 0007 adds `game_stars`. The composite primary key covers learner, lesson and stable game ID. A first solve inserts a timestamp and touches lesson recency in one transaction. Conflicting inserts preserve the first timestamp. Both foreign keys cascade on deletion. Moves and failed attempts are discarded. Counts include only available games in published revisions. Shared lessons retain credit across paths.
 
+The DNS lesson uses content revision 2. Its existing `lesson_progress.simulation` JSON field holds the DNS model name, TTL, elapsed seconds and trace position. The existing TCP pair stays valid. Validation is bound to the published visual. No new column or conversion of old records is required.
+
+The administrative history compares consecutive stored `lesson_versions.content` values by lesson and version. Only known field names appear in the comparison. The lesson title and publication status describe the current `lessons` row. The history does not reconstruct deleted text or track changes to the separate files for practice games.
+
 ## Study dates
 
 Revision 0008 adds `planned_lessons` keyed by user and lesson. Both foreign keys cascade on deletion. A checked DATE stores a target day and TIMESTAMPTZ records the last change. A PostgreSQL upsert handles concurrent requests for one lesson. Moving a date never changes the completion timestamp. Reads join progress on both keys and exclude unpublished lessons. Switching paths retains dates. Reports read existing attempts and completion records without persisting extra copies.
+
+## Workspace and reminders
+
+Revision 0009 adds `notification_preferences` with three category flags per account and `notification_states` with one row per owner and source (lesson or badge). The event identifier binds owner, source, kind, day and timestamp. A state applies only to the matching event. A new state replaces the previous one for its source. Deletion stores a suppression marker. The feed reads learning evidence on demand and stores no duplicate titles, dates or message bodies.
+
+Revision 0010 adds `workspace_preferences` with an ordered JSON list of visible widgets, opening tab, calendar view and positive revision. The API validates widget names and uniqueness. An absent row represents revision zero. A row lock on the owner serializes the initial insert and later updates. Both revisions cascade on account deletion and refuse a downgrade that would discard rows.
+
+Skills, levels, badges and practice counts are read models over existing course, progress, game, machine and attempt records. No parallel XP ledger or public badge identifier is created.
 
 ## Planned extensions by aggregate
 

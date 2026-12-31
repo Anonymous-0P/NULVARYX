@@ -10,7 +10,12 @@ The web layout reads the optional `nx_theme` cookie for presentation only. Neith
 | POST auth/register, login | Email, password, name on registration → new session | Public |
 | POST auth/forgot, reset, verify | Email or one-use token plus replacement password when needed | Public |
 | GET users/me | Current account and path or JSON null for an anonymous visitor | Optional session |
-| GET users/me/export | Account, learning summary and study plan in one response | Session owner |
+| GET users/me/export | Account, learning summary, study plan, workspace and current notifications | Session owner |
+| GET, PUT users/me/workspace | Dashboard layout and planner default with revision check | Session owner |
+| GET progress/skills, progress/activity | Published skill tree and private practice evidence | Session owner |
+| GET notifications | Active notices, category preferences and number unread | Session owner |
+| PUT notifications/preferences, POST notifications/read-all | Replace category choices or mark enabled notices read | Session owner |
+| PATCH, DELETE notifications/{ident} | Change state or suppress a current event | Session owner |
 | GET auth/sessions, DELETE auth/sessions/{id}, POST auth/logout, auth/resend | Devices, revocation and verification. Logout is idempotent. | Session owner |
 | POST learning-paths/recommend, learning-paths/placement | Profile inputs return a recommendation. Three placement answers return a score. | Public recommendation, signed-in placement |
 | PUT users/me/profile | Validated experience, preferences and selected path → new active enrollment | Session owner |
@@ -30,6 +35,7 @@ The web layout reads the optional `nx_theme` cookie for presentation only. Neith
 | PUT lessons/{id}/state | Optional note, bookmark, playback position and validated simulation inputs → persisted state | Session owner |
 | POST quizzes/{id}/attempts | Question and option IDs → pass status, per-question feedback and progress | Session owner |
 | GET admin/overview, users, audit | Counts, searchable paginated accounts, events | Platform permission |
+| GET admin/lessons/history | Paginated lesson revision metadata and changed field names | Platform permission |
 | POST admin/audit/search | Exact filters and inclusive UTC dates, with paginated events and action choices | Platform permission |
 | PATCH admin/users/{id} | Access status → revoked sessions, audit entry | Platform permission |
 | POST contact | Category, reply address and message → local inbox reference | Public, throttled |
@@ -41,6 +47,8 @@ Admin account and inbox pages contain up to 10 records. Audit pages contain up t
 
 Notes are plain text up to 5,000 characters. Empty text removes a note. A missing field leaves its value alone. A lesson visit can save an empty object. The TCP model persists steps 0 to 3 and a pair of allowed starting values. A quiz request maps every question ID to exactly one option ID. Answers from another question or lesson are rejected. The response returns earned points and hints for missed items.
 
+The DNS lesson uses `content.visual = "dns"`. PUT its `state` with `{"simulation":{"model":"dns","ttl":60,"elapsed":30,"position":9}}`. TTL accepts 30, 60 or 120 seconds. Elapsed time is an integer from 0 to 180 in multiples of 15. Trace position 0 is the initial state, 1–8 cover the first lookup and 9 begins the repeat. A cache hit ends at 10. At or after expiry the trace ends at 16. The separate `step` property remains exclusive to TCP. Cross-model, malformed and out-of-range states return 422 before any writes. Read saved settings from the lesson record in `progress`. Viewing either model earns no credit.
+
 ## Study dates, reports and exports
 
 `GET study-plan` returns `{items: [{lesson_id, day, completed_at, updated_at}]}` ordered by day and lesson ID. Dates are calendar days. The interface uses UTC to decide what is due today. Timestamps are timezone-aware. A null completion means the lesson has yet to be passed.
@@ -49,9 +57,25 @@ Send `{"day":"2028-02-29"}` to PUT with an exact YYYY-MM-DD date from 2000-01-01
 
 `GET progress/checks` returns an array of `{lesson_id, title, attempts, recent: [{score, total, created_at}]}`. Each attempted published lesson appears once, in descending order of latest attempt. The API returns the five latest scores per lesson newest first. It provides no answers or option IDs. The review queue uses the latest result even when a prior pass earned permanent credit.
 
-`GET users/me/export` returns `account` from users/me, `learning` from progress and `study_plan` from study-plan, bound to one authenticated principal. A user without the student role receives an empty plan in this export. The calendar file and print view are generated locally. There is no external calendar connection or share URL.
+`GET users/me/export` returns `account`, `learning`, `study_plan`, `workspace` and `notifications` using the same owner and projections as the individual resources. A user without the student role receives an empty plan and no study reminders. The calendar file and print view are generated locally. There is no external calendar connection or share URL.
+
+## Personal workspace
+
+`GET users/me/workspace` defaults to `{"widgets":["study","games","labs","record","activity","skills"],"start_tab":"path","calendar_view":"week","revision":0}`. PUT the full object with one to six distinct visible widgets in display order, a starting tab of `path`, `bookmarks` or `recent`, and `week` or `month`. Use the integer revision from GET. A changed layout increments it. Repeating an unchanged current layout leaves it intact. On 409, fetch the current layout before reapplying edits.
+
+`GET progress/skills` returns `items` and a nullable `recommended_id`. Each published lesson appears once with course, goal, prerequisite, an optional suggested predecessor, start and completion evidence, and earned and available stars. Recommendations prefer unfinished lessons in path order, then catalog order. A link supplies optional background and never grants or blocks access.
+
+`GET progress/activity` returns UTC `today`, `days` from the Monday twelve weeks ago through today, daily missions, weekly challenges, badges, XP, level and nullable next level threshold. Each day includes attempts, passes, first stars and first flags. Practice includes repeated attempts. Passing three distinct lesson checks and practicing on three days are separate weekly goals. First credits establish achievement dates at one and three lessons, one and five stars, and one and five flags. Levels start at 0, 100, 300, 600 and 1,000 XP. Lesson credit remains 100 XP once.
+
+## In-app notices
+
+`GET notifications` returns `items`, `unread` and `preferences`. Items contain an opaque ID, lesson or badge ID, title, UTC day, kind and state. Incomplete published student targets appear at most seven days ahead and remain until completed or removed. A changed target or transition from `upcoming` to `today` or `overdue` produces a new event. A first pass replaces the reminder with `completed`. Milestones produce `badge` notices. Only enabled categories and current events appear, including archived items.
+
+PUT `notifications/preferences` with all three booleans `reminders`, `completions` and `badges` (initially true). POST `notifications/read-all` with `{}` to mark visible unread items read across categories. PATCH `notifications/{ident}` with `{"state":"read"}`, `unread` or `archived` as the state. DELETE with `{}` suppresses the current event while preserving underlying records. All writes return a message. Refresh the feed for current counts. Foreign, suppressed, disabled and stale event IDs return 404.
 
 ## Administrator audit search
+
+For catalog changes, `GET admin/lessons/history` accepts optional `q` (literal case-insensitive ID or title substring, up to 80 characters) and `page` (1–10,000). It returns `total` and up to ten lessons in title and ID order. Each item includes the current title, publication flag, version and a descending list of saved revisions. A revision contains the version, creation time, section count, model name, previous stored version and names of changed content fields. Earlier content bodies, test answers and game solutions are excluded. A fresh database may start at a version above one. The first stored revision has no predecessor. This endpoint has no mutation counterpart.
 
 `POST admin/audit/search` keeps search terms out of the URL. Use an empty object for the first page or combine exact filters. Optional fields are `action` (1–80 lowercase letters, digits, dots or hyphens), `actor_id` (32 lowercase hexadecimal characters), `subject` (1–80 letters, digits, underscores or hyphens), and inclusive `start` and `end` UTC dates in YYYY-MM-DD. Omit unused filters or send null. The optional `page` is an integer from 1 through 10000. A reversed date range returns 422.
 

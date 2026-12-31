@@ -272,3 +272,59 @@
     padding: 24px 18px;
   }
 }
+.plan-view {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.plan-view .row {
+  background: var(--raised);
+  padding: 3px;
+  gap: 3px;
+  border-radius: var(--control-radius);
+}
+.plan-view .row button {
+  border-radius: 5px;
+  height: 38px;
+  min-width: 76px;
+  font-size: 14px;
+  font-weight: 520;
+  color: var(--body);
+}
+.plan-view [aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--text);
+}
+.plan-view .row button:hover {
+  color: var(--brand);
+}
+.plan-month .month-weekday {
+  text-align: center;
+  color: var(--sub);
+  font-size: 12px;
+  padding-bottom: 6px;
+}
+.plan-month button {
+  padding-block: 7px;
+  gap: 3px;
+}
+.plan-month strong {
+  font-size: 16px;
+}
+.plan-row time[draggable="true"] {
+  cursor: grab;
+}
+.plan-row time[draggable="true"]:hover {
+  color: var(--brand);
+}
+.agenda-help {
+  margin-top: 14px;
+}
+@media (max-width: 420px) {
+  .plan-view .row button {
+    min-width: 65px;
+    font-size: 13px;
+  }
+  .plan-view > .text-link {
+    font-size: 13px;
+  }
+}

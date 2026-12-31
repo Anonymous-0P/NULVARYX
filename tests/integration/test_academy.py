@@ -86,7 +86,7 @@ def test_catalog_has_no_scoring_data():
             assert all(set(o) == {"id", "label"} for o in q["options"])
             assert "hint" not in q
     assert client.get("lessons/draft").status_code == 404
-    assert len(client.get("visualizations").json()) == 1
+    assert {item["id"] for item in client.get("visualizations").json()} == {"dns", tcp}
 
 
 def test_games_require_matching_revisions_and_valid_moves():

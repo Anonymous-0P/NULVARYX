@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
 
-from .models import Audit, Lesson, LoginSession, Progress, User, UserRole
+from .models import Audit, Lesson, LessonVersion, LoginSession, Progress, User, UserRole
 from .security import DB, Admin, Input, Message, audit, now, permission
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
@@ -68,6 +68,90 @@ class AuditPage(BaseModel):
     items: list[Event]
     has_next: bool
     actions: list[str]
+
+
+class Revision(BaseModel):
+    version: int
+    created_at: datetime
+    sections: int
+    visual: str | None
+    previous: int | None
+    changes: list[str]
+
+
+class LessonHistory(BaseModel):
+    id: str
+    title: str
+    published: bool
+    version: int
+    revisions: list[Revision]
+
+
+class HistoryPage(BaseModel):
+    items: list[LessonHistory]
+    total: int
+
+
+@router.get("/lessons/history")
+def history(
+    user: Admin, db: DB, q: str = Query("", max_length=80), page: int = Query(1, ge=1, le=10000)
+) -> HistoryPage:
+    """Show stored revision metadata only. Keep authored bodies and grading data private."""
+    condition = Lesson.title.icontains(q, autoescape=True) | Lesson.id.icontains(
+        q, autoescape=True
+    )
+    lessons = db.scalars(
+        select(Lesson)
+        .where(condition)
+        .order_by(Lesson.title, Lesson.id)
+        .offset((page - 1) * 10)
+        .limit(10)
+    ).all()
+    items = {
+        row.id: LessonHistory(
+            id=row.id, title=row.title, published=row.published, version=row.version, revisions=[]
+        )
+        for row in lessons
+    }
+    fields = (
+        "objective",
+        "prerequisite",
+        "sections",
+        "practice",
+        "hint",
+        "terms",
+        "reference",
+        "visual",
+    )
+    previous: LessonVersion | None = None
+    for row in db.scalars(
+        select(LessonVersion)
+        .where(LessonVersion.lesson_id.in_(items.keys()))
+        .order_by(LessonVersion.lesson_id, LessonVersion.version)
+    ):
+        prior = previous if previous and row.lesson_id == previous.lesson_id else None
+        content = row.content
+        items[row.lesson_id].revisions.append(
+            Revision(
+                version=row.version,
+                created_at=row.created_at,
+                sections=len(content.get("sections", [])),
+                visual=content.get("visual") if content.get("visual") in ("tcp", "dns") else None,
+                previous=prior.version if prior else None,
+                changes=[
+                    field
+                    for field in fields
+                    if prior and prior.content.get(field) != content.get(field)
+                ],
+            )
+        )
+        previous = row
+    for item in items.values():
+        item.revisions.reverse()
+    return HistoryPage(
+        items=list(items.values()),
+        total=db.scalar(select(func.count(Lesson.id)).where(condition)) or 0,
+    )
 
 
 @router.get("/overview")

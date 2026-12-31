@@ -1,5 +1,5 @@
 from alembic import context
-from nx import models  # noqa: F401
+from nx import models, notification_models  # noqa: F401
 from nx.db import Base, engine
 
 with engine.connect() as connection:

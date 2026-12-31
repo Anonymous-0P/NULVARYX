@@ -15,6 +15,10 @@ import {
   X,
 } from "lucide-react";
 import { Button, Loading, Problem } from "@shared/ui/primitives";
+import {
+  usePreferences,
+  type Preferences,
+} from "@/components/workspace-preferences";
 import { Protected } from "@/components/auth";
 import {
   errorText,
@@ -29,11 +33,12 @@ import {
   downloadCalendar,
   formatDay,
   minDay,
+  maxDay,
   monday,
   offset,
   type Planned,
 } from "./calendar";
-import { Week } from "./week";
+import { PlanCalendar } from "./week";
 
 import { PlanEditor, type Edit } from "./plan-editor";
 
@@ -43,7 +48,13 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
   const paths = usePaths();
   const cache = useQueryClient();
   const today = data.week[data.week.length - 1].date;
-  const [week, setWeek] = useState(monday(today));
+  const prefs = usePreferences(user);
+  const [view, setView] = useState<Preferences["calendar_view"]>();
+  const [anchor, setAnchor] = useState(today);
+  const [dragged, setDragged] = useState<Summary | null>(null);
+  const [scope, setScope] = useState("all");
+  const monthView = (view ?? prefs.data?.calendar_view) === "month";
+  const week = monday(anchor);
   const [filter, setFilter] = useState<string | null>(null);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [message, setMessage] = useState("");
@@ -81,14 +92,25 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
   const weekly = items.filter((i) => dates.includes(i.day));
   const minutes = weekly.reduce((n, i) => n + i.lesson.minutes, 0);
   const target = data.profile ? data.profile.hours * 60 : 0;
-  const visible = filter ? items.filter((i) => i.day === filter) : items;
+  const visible = items.filter((i) => {
+    if (filter) return i.day === filter;
+    if (scope === "overdue") return !i.completed_at && i.day < today;
+    if (scope === "upcoming") return !i.completed_at && i.day >= today;
+    if (scope === "done") return !!i.completed_at;
+    return true;
+  });
   const upcoming = items.filter((i) => !i.completed_at && i.day >= today);
   const open = visible.filter((i) => !i.completed_at);
   const complete = visible.filter((i) => i.completed_at);
   const defaultDay =
-    filter ?? (dates.includes(today) ? today : week < minDay ? minDay : week);
+    filter ??
+    (dates.includes(today) &&
+    (!monthView || today.slice(0, 7) === anchor.slice(0, 7))
+      ? today
+      : anchor);
   function changeWeek(start: string) {
-    setWeek(start);
+    setAnchor(start < minDay ? minDay : start > maxDay ? maxDay : start);
+    setMessage("");
     setFilter(null);
   }
   function show(action: Edit) {
@@ -109,11 +131,14 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
     );
   }
   async function saved(day: string, notice: string) {
-    await cache.invalidateQueries({
-      queryKey: ["progress", user.id, "study-plan"],
-    });
+    await Promise.all(
+      ["study-plan", "notifications"].map((key) =>
+        cache.invalidateQueries({ queryKey: ["progress", user.id, key] }),
+      ),
+    );
     if (edit?.mode !== "remove") {
-      setWeek(monday(day));
+      setScope("all");
+      setAnchor(day);
       setFilter(filter ? day : null);
     }
     setMessage(notice);
@@ -129,7 +154,19 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
           : "Planned";
     return (
       <li key={lesson.id} className="plan-row">
-        <time dateTime={day}>
+        <time
+          dateTime={day}
+          draggable={!completed_at}
+          title={
+            completed_at ? undefined : "Drag to another date or use Reschedule"
+          }
+          onDragStart={(e) => {
+            e.dataTransfer.setData("application/x-plan", lesson.id);
+            e.dataTransfer.effectAllowed = "move";
+            setDragged(lesson);
+          }}
+          onDragEnd={() => setDragged(null)}
+        >
           {formatDay(day, { month: "short" })}
           <b>{Number(day.slice(-2))}</b>
         </time>
@@ -189,14 +226,47 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
       </div>
       <div className="plan-layout">
         <div>
-          <Week
+          <div className="split plan-view">
+            <div className="row" role="group" aria-label="Calendar view">
+              <button aria-pressed={!monthView} onClick={() => setView("week")}>
+                Week
+              </button>
+              <button aria-pressed={monthView} onClick={() => setView("month")}>
+                Month
+              </button>
+            </div>
+            <button
+              className="text-link"
+              onClick={() => {
+                setAnchor(today);
+                setFilter(today);
+                setScope("all");
+                setMessage("");
+              }}
+            >
+              Today&apos;s agenda
+            </button>
+          </div>
+          <PlanCalendar
+            items={items}
+            monthView={monthView}
+            anchor={anchor}
+            onMove={(day) => {
+              if (dragged) show({ mode: "move", lesson: dragged, day });
+              setDragged(null);
+            }}
             today={today}
             dates={dates}
             weekly={weekly}
             minutes={minutes}
             filter={filter}
             changeWeek={changeWeek}
-            setFilter={setFilter}
+            setFilter={(day) => {
+              setMessage("");
+              setFilter(day);
+              setScope("all");
+              if (day) setAnchor(day);
+            }}
           />
           <section className="agenda">
             <div className="split">
@@ -214,7 +284,21 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
                   Show all dates <X size={15} />
                 </button>
               ) : (
-                <span className="fine">Dates use UTC</span>
+                <label className="field">
+                  <select
+                    aria-label="Filter agenda"
+                    value={scope}
+                    onChange={(e) => {
+                      setMessage("");
+                      setScope(e.target.value);
+                    }}
+                  >
+                    <option value="all">All lessons</option>
+                    <option value="overdue">Past due</option>
+                    <option value="upcoming">Today and later</option>
+                    <option value="done">Finished</option>
+                  </select>
+                </label>
               )}
             </div>
             <div role="status">
@@ -225,7 +309,18 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
                 </p>
               )}
             </div>
-            {visible.length === 0 ? (
+            <p className="fine agenda-help">
+              Dates use UTC. Drag a date tile onto the calendar or use the
+              pencil to reschedule.
+            </p>
+            {!visible.length && scope !== "all" ? (
+              <div className="plan-empty">
+                <p>No lessons match this filter.</p>
+                <button className="text-link" onClick={() => setScope("all")}>
+                  Show all lessons
+                </button>
+              </div>
+            ) : visible.length === 0 ? (
               <div className="plan-empty">
                 <CalendarDays size={26} />
                 <h3>
@@ -264,6 +359,11 @@ function Planner({ user, data }: { user: Person; data: Progress }) {
         <aside>
           <section>
             <h2>Weekly goal</h2>
+            {monthView && (
+              <p className="fine">
+                Week of {formatDay(week, { dateStyle: "medium" })}
+              </p>
+            )}
             {target ? (
               <>
                 <p className="goal-number">

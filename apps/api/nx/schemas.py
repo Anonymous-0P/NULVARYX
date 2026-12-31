@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 from .games import GameBoard
 from .security import Input
@@ -57,7 +57,7 @@ class Content(Input):
     hint: str
     terms: dict[str, str] = Field(min_length=2)
     reference: Reference
-    visual: Literal["tcp"] | None = None
+    visual: Literal["tcp", "dns"] | None = None
 
 
 class Choice(ORM):
@@ -82,9 +82,24 @@ class TCPSettings(Input):
     server: Literal[300, 900, 1200]
 
 
+class DNSSettings(Input):
+    model: Literal["dns"]
+    ttl: int = Field(strict=True, ge=30, le=120)
+    elapsed: int = Field(strict=True, ge=0, le=180, multiple_of=15)
+    position: int = Field(strict=True, ge=0, le=16)
+
+    @model_validator(mode="after")
+    def valid_trace(self):
+        if self.ttl not in (30, 60, 120):
+            raise ValueError("Unknown TTL setting")
+        if self.elapsed < self.ttl and self.position > 10:
+            raise ValueError("The cached trace ends at step ten")
+        return self
+
+
 class State(Input):
     step: int | None = Field(default=None, ge=0, le=3)
-    simulation: TCPSettings | None = None
+    simulation: TCPSettings | DNSSettings | None = None
     bookmark: bool | None = None
     note: str | None = Field(default=None, max_length=5000)
 
@@ -105,7 +120,7 @@ class Record(ORM):
     completed_at: datetime | None
     updated_at: datetime
     step: int
-    simulation: TCPSettings | None
+    simulation: TCPSettings | DNSSettings | None
 
 
 class Day(BaseModel):

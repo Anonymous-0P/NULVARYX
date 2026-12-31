@@ -1,0 +1,23 @@
+.notification-bell {
+  position: relative;
+}
+.notification-bell span {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  padding-inline: 4px;
+  min-width: 18px;
+  border-radius: 10px;
+  font: 650 11px/18px var(--font);
+  text-align: center;
+  background: var(--brand);
+  color: var(--bg);
+}
+@media (min-width: 981px) and (max-width: 1220px) {
+  .nav-row:has(.notification-bell) {
+    gap: 24px;
+  }
+  .nav-actions:has(.notification-bell) {
+    gap: 13px;
+  }
+}
