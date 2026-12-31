@@ -2,14 +2,17 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
-from pydantic import EmailStr, Field, StringConstraints
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from . import firebase
 from .db import settings
+from .education import dashboard
 from .mail import issue
 from .models import EmailToken, LoginSession, RateLimit, User, UserRole
+from .planner import StudyPlan, is_student, study_plan
+from .schemas import Dashboard
 from .security import (
     COOKIE,
     DB,
@@ -249,6 +252,21 @@ def login(body: Login, request: Request, response: Response, db: DB) -> Person:
 @router.get("/users/me")
 def me(db: DB, user: Annotated[User | None, Depends(optional_user)]) -> Person | None:
     return person(db, user) if user else None
+
+
+class LearningExport(BaseModel):
+    account: Person
+    learning: Dashboard
+    study_plan: StudyPlan
+
+
+@router.get("/users/me/export")
+def export_learning(db: DB, user: Me) -> LearningExport:
+    return LearningExport(
+        account=person(db, user),
+        learning=dashboard(db, user),
+        study_plan=study_plan(db, user) if is_student(db, user) else StudyPlan(items=[]),
+    )
 
 
 @router.post("/auth/logout")

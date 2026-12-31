@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import UTC, date, datetime, time
+from re import fullmatch
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
 
 from .models import Audit, Lesson, LoginSession, Progress, User, UserRole
@@ -42,6 +43,31 @@ class Event(BaseModel):
     user_id: str | None
     subject: str | None
     created_at: datetime
+
+
+class AuditSearch(Input):
+    page: int = Field(default=1, ge=1, le=10000, strict=True)
+    action: str | None = Field(default=None, pattern=r"^[a-z0-9.-]+$", max_length=80)
+    actor_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    subject: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]+$", max_length=80)
+    start: date | None = None
+    end: date | None = None
+
+    @field_validator("start", "end", mode="before")
+    @classmethod
+    def calendar_day(cls, value: object) -> object:
+        # Pydantic also accepts numeric timestamps by default.
+        if value is not None and (
+            not isinstance(value, str) or not fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value)
+        ):
+            raise ValueError("Expected YYYY-MM-DD.")
+        return value
+
+
+class AuditPage(BaseModel):
+    items: list[Event]
+    has_next: bool
+    actions: list[str]
 
 
 @router.get("/overview")
@@ -106,12 +132,37 @@ def access(target: str, body: Access, user: Admin, db: DB) -> Message:
 
 @router.get("/audit")
 def events(user: Admin, db: DB, page: int = Query(1, ge=1, le=10000)) -> list[Event]:
-    return [
-        Event.model_validate(e, from_attributes=True)
-        for e in db.scalars(
-            select(Audit)
-            .order_by(Audit.created_at.desc(), Audit.id)
-            .offset((page - 1) * 20)
-            .limit(20)
-        )
-    ]
+    return event_page(db, AuditSearch(page=page))[0]
+
+
+def event_page(db: DB, filters: AuditSearch) -> tuple[list[Event], bool]:
+    if filters.start and filters.end and filters.start > filters.end:
+        raise HTTPException(422, "Choose an end date on or after the start date.")
+    query = select(Audit)
+    if filters.actor_id:
+        query = query.where(Audit.user_id == filters.actor_id)
+    if filters.subject:
+        query = query.where(Audit.subject == filters.subject)
+    if filters.action:
+        query = query.where(Audit.action == filters.action)
+    if filters.start:
+        query = query.where(Audit.created_at >= datetime.combine(filters.start, time.min, UTC))
+    if filters.end:
+        query = query.where(Audit.created_at <= datetime.combine(filters.end, time.max, UTC))
+    rows = db.scalars(
+        query.order_by(Audit.created_at.desc(), Audit.id)
+        .offset((filters.page - 1) * 20)
+        .limit(21)
+    ).all()
+    return (
+        [Event.model_validate(row, from_attributes=True) for row in rows[:20]],
+        len(rows) > 20 and filters.page < 10000,
+    )
+
+
+@router.post("/audit/search")
+def search_audit(body: AuditSearch, user: Admin, db: DB) -> AuditPage:
+    """Search by exact identifiers and inclusive UTC dates without putting IDs in URLs."""
+    items, has_next = event_page(db, body)
+    actions = db.scalars(select(Audit.action).distinct().order_by(Audit.action))
+    return AuditPage(items=items, has_next=has_next, actions=list(actions))

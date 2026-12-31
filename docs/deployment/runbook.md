@@ -38,6 +38,14 @@ Run `npm run dev` in a second terminal. Alternatively use `npm run build` and `n
 
 Open `/` with a fresh cookie jar. Confirm the light theme, locally served `/earth.svg` and three paths. Activate a globe marker, dismiss with Escape and use the header search or Ctrl/Cmd+K. Switch to dark mode, reload and check that the preference persists. On a narrow screen, verify that the menu includes Academy, Learning paths and Labs. On `/labs`, filter by a skill, expand the matching row with Enter, then clear filters. The theme cookie `nx_theme` only controls appearance. No API credentials are needed for these checks.
 
+## Study planner, reports and audit search
+
+1. Verify a backup and restore as described under maintenance. Apply `alembic upgrade head`, check for revision 0008 with `alembic current`, run `alembic check` and publish the catalog. Restart the API and rebuild Next with its intended upstream. The OpenAPI snapshot includes `study-plan`, `progress/checks`, `users/me/export` and `admin/audit/search`.
+2. With an isolated student, open `/planner`, schedule a lesson, change the date and reload. Check the dashboard's earliest unfinished target and the JSON download in settings. Verify the calendar file contains upcoming unfinished lessons only. The planner uses Monday–Sunday UTC weeks and catalog durations. It sends no reminders. Removing a date leaves progress untouched.
+3. Miss a knowledge check, open `/report`, retry from the review queue and verify a pass. Confirm that credit appears once, the suggestion clears, and the planned item shows as completed. Inspect print preview. Store downloads and printouts privately. Account deletion cannot revoke local copies or imported events.
+4. In a disposable verified operator session, apply audit filters and export a page. Confirm a student cannot retrieve these events. Protect operator exports and keep filter bodies out of logs. Use `npm run test:e2e -- planner.spec.ts report.spec.ts audit.spec.ts` with the isolated local-provider setup below. The audit test temporarily promotes its own account.
+5. A downgrade to 0007 stops if any planned lessons exist. Preserve those records and use a compatible release or tested recovery procedure. Never clear plans to bypass the guard.
+
 ## Browser machines
 
 1. Apply migrations and publish the catalog. Revision 0004 creates the original machine tables. Revision 0006 allows up to four objectives per machine and adds activity counters. Publication grants `machines.use` to students. Keep `content/labs/cases.json` private and restart the API after changing it. Check `alembic current`, all six machine paths in OpenAPI and `GET /api/v1/machines/catalog` for 15 machines and 50 objectives. Only the catalog is public.
@@ -92,7 +100,7 @@ This repository is a local development pilot. Do not publish the development sta
 
 ## Academy checks
 
-Before enabling concept games, back up the local cluster and verify a restore. Apply `alembic upgrade head` with `PYTHONPATH=apps/api`, check revision 0007 and run `python -m nx.cli publish`. Keep both course JSON files on the API host and restart the API after changes. The publisher checks the game sets against the lesson revisions. Rebuild the web app with the intended API origin. A downgrade of 0007 refuses to drop earned stars. Use a compatible version and tested backup for recovery.
+Before enabling concept games, back up the local cluster and verify a restore. Apply `alembic upgrade head` with `PYTHONPATH=apps/api`, check that revision 0007 or later is applied and run `python -m nx.cli publish`. Keep both course JSON files on the API host and restart the API after changes. The publisher checks the game sets against the lesson revisions. Rebuild the web app with the intended API origin. A downgrade of 0007 refuses to drop earned stars. Use a compatible version and tested backup for recovery.
 
 On an isolated test schema, open `/learn/first-byte#games` and retry a missed match. Confirm that a guest cannot save credit. Sign in, solve the game twice, reload and confirm a single star in the lesson and dashboard. Use **Continue games** to reach the unfinished section. Confirm that all 11 lessons have boards and that 23 stars are available. Passing the separate knowledge check should still award 100 XP once.
 

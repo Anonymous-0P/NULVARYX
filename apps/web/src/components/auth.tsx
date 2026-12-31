@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -82,10 +82,12 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
   const router = useRouter();
   const params = useSearchParams();
   const path = params.get("path");
-  const toLabs = params.get("next") === "labs";
+  const destination = ["labs", "planner", "report"].find(
+    (item) => item === params.get("next"),
+  );
   const lesson = params.get("lesson")?.match(/^[a-z0-9-]{1,50}$/)?.[0];
-  const suffix = toLabs
-    ? "?next=labs"
+  const suffix = destination
+    ? "?next=" + destination
     : lesson
       ? "?lesson=" + lesson
       : path
@@ -98,8 +100,8 @@ export function AuthForm({ mode }: { mode: keyof typeof labels }) {
     query.removeQueries({ predicate: (q) => q.queryKey[0] !== "users/me" });
     query.setQueryData(["users/me", ""], user);
     router.replace(
-      toLabs
-        ? "/labs"
+      destination
+        ? "/" + destination
         : lesson
           ? "/learn/" + lesson + "#games"
           : user.path_id
@@ -262,6 +264,11 @@ export function Protected({
   children: (person: Person, progress: Progress) => ReactNode;
 }) {
   const user = useMe();
+  const path = usePathname();
+  const loginHref =
+    path === "/planner" || path === "/report"
+      ? "/login?next=" + path.slice(1)
+      : "/login";
   const progress = useProgress(user.data);
   const error = user.error || progress.error;
   if (error)
@@ -274,7 +281,7 @@ export function Protected({
             if (user.data) progress.refetch();
           }}
         />
-        <Link className="text-link mt-4" href="/login">
+        <Link className="text-link mt-4" href={loginHref}>
           Sign in
         </Link>
       </div>
@@ -287,7 +294,7 @@ export function Protected({
           <h1>Sign in to continue</h1>
           <p>Use your account to open your learning workspace.</p>
           <Button asChild>
-            <Link href="/login">Log in</Link>
+            <Link href={loginHref}>Log in</Link>
           </Button>
         </div>
       </div>

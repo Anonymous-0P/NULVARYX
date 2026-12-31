@@ -49,7 +49,7 @@ jobs:
           npm run format:check
           npm run lint
           npm run typecheck
-          node --test tests/unit/handshake.test.mjs
+          node --test tests/unit/handshake.test.mjs tests/unit/calendar.test.mjs
           ruff format --check apps/api database tests scripts
           ruff check apps/api database tests scripts
           mypy apps/api

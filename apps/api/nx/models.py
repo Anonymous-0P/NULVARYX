@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 from uuid import uuid4
 
@@ -257,6 +257,15 @@ class Progress(Base):
     updated_at: Mapped[Created]
     completed_at: Mapped[Time | None]
     __table_args__ = (Index("ix_progress_recency", "user_id", "updated_at"),)
+
+
+class PlannedLesson(Base):
+    __tablename__ = "planned_lessons"
+    user_id: Mapped[UserKey]
+    lesson_id: Mapped[LessonKey]
+    day: Mapped[date]
+    updated_at: Mapped[Created]
+    __table_args__ = (CheckConstraint("day BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'"),)
 
 
 class GameStar(Base):

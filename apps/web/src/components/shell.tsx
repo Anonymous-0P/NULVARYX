@@ -15,6 +15,8 @@ import {
   ArrowRight,
   BookOpen,
   Boxes,
+  CalendarDays,
+  ChartNoAxesCombined,
   ChevronDown,
   Compass,
   GraduationCap,
@@ -48,6 +50,14 @@ const platform = [
   { name: "Community", url: "/community", icon: Users },
   { name: "Pricing", url: "/pricing", icon: Boxes },
   { name: "Documentation", url: "/docs", icon: BookOpen },
+];
+const learning = [
+  { name: "Study planner", url: "/planner", icon: CalendarDays },
+  { name: "Learning report", url: "/report", icon: ChartNoAxesCombined },
+];
+const workspace = [
+  { name: "Overview", url: "/dashboard", icon: LayoutDashboard },
+  ...learning,
 ];
 const main = [
   { name: "Learning paths", url: "/paths", icon: Map },
@@ -84,11 +94,34 @@ export function Shell({
           Skip to content
         </a>
         <Header light={light} />
-        <main id="main">{children}</main>
+        <main id="main">
+          <WorkspaceNav />
+          {children}
+        </main>
         <Footer />
         <Palette />
       </MotionConfig>
     </QueryClientProvider>
+  );
+}
+
+function WorkspaceNav() {
+  const path = usePathname();
+  const { data: user } = useMe();
+  if (!user || !workspace.some((item) => item.url === path)) return null;
+  return (
+    <nav className="wrap workspace-nav" aria-label="Learning workspace">
+      {workspace.map(({ name, url, icon: Icon }) => (
+        <Link
+          href={url}
+          key={url}
+          aria-current={path === url ? "page" : undefined}
+        >
+          <Icon size={16} />
+          {name}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -205,6 +238,14 @@ function Header({ light }: { light: boolean }) {
                         Learning workspace
                       </Link>
                     </Menu.Item>
+                    {learning.map((l) => (
+                      <Menu.Item key={l.url} asChild>
+                        <Link href={l.url}>
+                          <l.icon size={17} />
+                          {l.name}
+                        </Link>
+                      </Menu.Item>
+                    ))}
                     <Menu.Item asChild>
                       <Link href="/settings">
                         <Settings size={17} />
@@ -267,6 +308,7 @@ function Header({ light }: { light: boolean }) {
                 </Dialog.Close>
                 {[
                   ...main,
+                  ...(user ? learning : []),
                   ...platform,
                   {
                     url: user ? dest : "/login",
@@ -327,6 +369,7 @@ function Palette() {
     ...(user
       ? [
           { name: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+          ...learning,
           { name: "My account", url: "/settings", icon: Settings },
         ]
       : [{ name: "Log in", url: "/login", icon: LayoutDashboard }]),

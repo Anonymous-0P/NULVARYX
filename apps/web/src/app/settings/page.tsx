@@ -6,7 +6,7 @@ import { Download, Check, MonitorSmartphone, Trash2, Mail } from "lucide-react";
 import { GoogleButton, googleToken } from "@/components/google";
 import { Protected, PasswordField } from "@/components/auth";
 import { Button, Problem, Loading } from "@shared/ui/primitives";
-import { api, errorText, useData, type Person, type Progress } from "@/lib/api";
+import { api, errorText, useData, type Person } from "@/lib/api";
 
 type Device = {
   id: string;
@@ -16,7 +16,7 @@ type Device = {
   expires_at: string;
 };
 
-function Account({ user, data }: { user: Person; data: Progress }) {
+function Account({ user }: { user: Person }) {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -47,9 +47,12 @@ function Account({ user, data }: { user: Person; data: Progress }) {
     cache.setQueryData(["users/me", ""], null);
     router.replace("/");
   }
-  function exportData() {
+  async function exportData() {
+    const payload = await api<{ account: Person }>("users/me/export");
+    if (payload.account.id !== user.id)
+      throw new Error("Your account changed. Reload before exporting.");
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify({ account: user, learning: data }, null, 2)], {
+      new Blob([JSON.stringify(payload, null, 2)], {
         type: "application/json",
       }),
     );
@@ -174,11 +177,15 @@ function Account({ user, data }: { user: Person; data: Progress }) {
       <section className="panel unit stack">
         <h2>Privacy and data</h2>
         <p>
-          Download your profile, saved notes, bookmarks and progress summary.
-          Only share this file with people you trust.
+          Download your profile, saved notes, bookmarks, study plan and progress
+          summary. Only share this file with people you trust.
         </p>
         <div className="actions">
-          <Button variant="secondary" onClick={exportData}>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => perform(exportData)}
+          >
             <Download size={16} />
             Export learning data
           </Button>
@@ -242,7 +249,5 @@ function Account({ user, data }: { user: Person; data: Progress }) {
   );
 }
 export default function Page() {
-  return (
-    <Protected>{(user, data) => <Account user={user} data={data} />}</Protected>
-  );
+  return <Protected>{(user) => <Account user={user} />}</Protected>;
 }

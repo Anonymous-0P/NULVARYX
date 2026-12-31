@@ -11,6 +11,7 @@ import {
 import { Protected } from "@/components/auth";
 import { api, useData, errorText } from "@/lib/api";
 import { Button, Problem, Loading } from "@shared/ui/primitives";
+import { AuditFilters, AuditTable, Identifier, useAudit } from "./audit";
 
 type AdminPerson = {
   id: string;
@@ -22,13 +23,6 @@ type AdminPerson = {
   created_at: string;
 };
 type AccountPage = { items: AdminPerson[]; total: number };
-type Audit = {
-  id: string;
-  created_at: string;
-  action: string;
-  subject: string | null;
-  user_id: string | null;
-};
 type Ticket = {
   id: string;
   category: string;
@@ -56,7 +50,8 @@ function Admin({ id }: { id: string }) {
     tab === 0,
     id,
   );
-  const audit = useData<Audit[]>("admin/audit?page=" + page, tab === 1, id);
+  const search = useAudit(id, tab === 1, page, () => setPage(1));
+  const audit = search.query;
   const inbox = useData<Ticket[]>("admin/inbox?page=" + page, tab === 2, id);
   const current = [users, audit, inbox][tab];
   async function change(url: string, confirmation: string, disabled?: boolean) {
@@ -77,9 +72,12 @@ function Admin({ id }: { id: string }) {
   }
   function exportPage() {
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify(current.data, null, 2)], {
-        type: "application/json",
-      }),
+      new Blob(
+        [JSON.stringify(tab === 1 ? audit.data?.items : current.data, null, 2)],
+        {
+          type: "application/json",
+        },
+      ),
     );
     const a = document.createElement("a");
     a.href = url;
@@ -91,7 +89,7 @@ function Admin({ id }: { id: string }) {
     tab === 0
       ? page * 10 >= (users.data?.total ?? 0)
       : tab === 1
-        ? (audit.data?.length ?? 0) < 20
+        ? !audit.data?.has_next
         : (inbox.data?.length ?? 0) < 10;
   return (
     <div className="wrap page admin">
@@ -136,6 +134,7 @@ function Admin({ id }: { id: string }) {
           </button>
         ))}
       </div>
+      {tab === 1 && <AuditFilters search={search} />}
       <div className="split flex-wrap">
         {tab === 0 ? (
           <label className="search-field">
@@ -151,6 +150,14 @@ function Admin({ id }: { id: string }) {
               }}
             />
           </label>
+        ) : tab === 1 ? (
+          <span role="status" className="fine">
+            {search.dirty
+              ? "Apply your changes to update results."
+              : audit.data && !audit.error
+                ? `${audit.data.items.length} ${audit.data.items.length === 1 ? "event" : "events"} on this page · Newest first`
+                : ""}
+          </span>
         ) : (
           <span />
         )}
@@ -159,7 +166,11 @@ function Admin({ id }: { id: string }) {
             variant="secondary"
             size="small"
             onClick={exportPage}
-            disabled={!current.data}
+            disabled={
+              !current.data ||
+              !!current.error ||
+              (tab === 1 && (search.dirty || !audit.data?.items.length))
+            }
           >
             <Download size={16} />
             Export page
@@ -192,6 +203,7 @@ function Admin({ id }: { id: string }) {
                   <td>
                     <strong>{u.name}</strong>
                     <p>{u.email}</p>
+                    <Identifier value={u.id} label="account ID" />
                   </td>
                   <td>{u.roles.join(", ")}</td>
                   <td>{u.verified ? "Verified" : "Pending"}</td>
@@ -229,36 +241,7 @@ function Admin({ id }: { id: string }) {
           )}
         </div>
       ) : tab === 1 ? (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Time (UTC)</th>
-                <th>Action</th>
-                <th>Actor ID</th>
-                <th>Subject</th>
-              </tr>
-            </thead>
-            <tbody>
-              {audit.data?.map((e) => (
-                <tr key={e.id}>
-                  <td>
-                    {new Date(e.created_at)
-                      .toISOString()
-                      .replace("T", " ")
-                      .slice(0, 19)}
-                  </td>
-                  <td>{e.action}</td>
-                  <td>{e.user_id ?? "—"}</td>
-                  <td>{e.subject ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!audit.data?.length && (
-            <p className="empty">No more audit records.</p>
-          )}
-        </div>
+        <AuditTable items={audit.data?.items ?? []} />
       ) : (
         <div className="stack">
           {!inbox.data?.length && (
@@ -296,7 +279,7 @@ function Admin({ id }: { id: string }) {
         <Button
           variant="secondary"
           size="small"
-          disabled={page === 1}
+          disabled={page === 1 || (tab === 1 && search.dirty)}
           onClick={() => setPage(page - 1)}
         >
           <ChevronLeft size={14} />
@@ -306,7 +289,7 @@ function Admin({ id }: { id: string }) {
         <Button
           variant="secondary"
           size="small"
-          disabled={last}
+          disabled={last || (tab === 1 && (search.dirty || !!audit.error))}
           onClick={() => setPage(page + 1)}
         >
           Next <ChevronRight size={14} />

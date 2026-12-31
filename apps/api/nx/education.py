@@ -1,8 +1,9 @@
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
@@ -271,6 +272,57 @@ def dashboard(db: DB, user: Me) -> Dashboard:
         streak=streak,
         attempts=sum(attempts.values()),
     )
+
+
+class CheckScore(BaseModel):
+    score: int
+    total: int
+    created_at: datetime
+
+
+class LessonChecks(BaseModel):
+    lesson_id: str
+    title: str
+    attempts: int
+    recent: list[CheckScore]
+
+
+@router.get("/progress/checks")
+def check_history(db: DB, user: Me) -> list[LessonChecks]:
+    """Return the five most recent scores per published lesson, newest first."""
+    ranked = (
+        select(
+            Attempt.quiz_id,
+            Attempt.score,
+            Attempt.total,
+            Attempt.created_at,
+            func.count().over(partition_by=Attempt.quiz_id).label("attempts"),
+            func.row_number()
+            .over(
+                partition_by=Attempt.quiz_id,
+                order_by=(Attempt.created_at.desc(), Attempt.id.desc()),
+            )
+            .label("position"),
+        )
+        .where(Attempt.user_id == user.id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(Lesson.title, ranked)
+        .join_from(Lesson, ranked, Lesson.id == ranked.c.quiz_id)
+        .where(published, ranked.c.position <= 5)
+        .order_by(ranked.c.created_at.desc(), ranked.c.quiz_id, ranked.c.position)
+    )
+    results: dict[str, LessonChecks] = {}
+    for row in rows:
+        if row.quiz_id not in results:
+            results[row.quiz_id] = LessonChecks(
+                lesson_id=row.quiz_id, title=row.title, attempts=row.attempts, recent=[]
+            )
+        results[row.quiz_id].recent.append(
+            CheckScore(score=row.score, total=row.total, created_at=row.created_at)
+        )
+    return list(results.values())
 
 
 def touch(db: DB, owner: str, key: str, state: State | None = None):

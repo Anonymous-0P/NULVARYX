@@ -168,6 +168,12 @@ erDiagram
     JSON content
     DATETIME created_at
   }
+  planned_lessons {
+    VARCHAR user_id PK, FK
+    VARCHAR lesson_id PK, FK
+    DATE day
+    DATETIME updated_at
+  }
   quizzes {
     VARCHAR id PK, FK
   }
@@ -229,6 +235,8 @@ erDiagram
   users ||--o{ lesson_progress : user_id
   lessons ||--o{ lesson_progress : lesson_id
   lessons ||--o{ lesson_versions : lesson_id
+  users ||--o{ planned_lessons : user_id
+  lessons ||--o{ planned_lessons : lesson_id
   lessons ||--o| quizzes : id
   users ||--o{ student_notes : user_id
   lessons ||--o{ student_notes : lesson_id

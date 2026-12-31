@@ -21,6 +21,7 @@ import { Protected } from "@/components/auth";
 import { PathArt } from "@/components/paths";
 import {
   usePaths,
+  useStudyPlan,
   type Person,
   type Progress,
   type Summary,
@@ -97,6 +98,7 @@ function LabProgress({ data }: { data: Progress }) {
 
 function Dashboard({ user, data }: { user: Person; data: Progress }) {
   const paths = usePaths();
+  const plan = useStudyPlan(user);
   const [tab, setTab] = useState("My path");
   if (paths.error)
     return (
@@ -149,6 +151,10 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
     .filter((r) => r.completed_at)
     .sort((a, b) => Date.parse(b.completed_at!) - Date.parse(a.completed_at!));
   const latest = completed.length ? lookup(completed[0].lesson_id) : undefined;
+  const target = plan.data?.items.find(
+    (i) => !i.completed_at && lookup(i.lesson_id),
+  );
+  const today = data.week.at(-1)?.date;
   return (
     <div className="wrap page dashboard">
       <div className="dash-intro split">
@@ -316,11 +322,31 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
               in 7 days · UTC
             </p>
             <div className="goal">
-              <strong>Weekly plan · {data.profile.hours}h</strong>
+              <strong>Weekly goal · {data.profile.hours}h</strong>
               <p>{data.profile.goal}</p>
-              <Link href="/onboarding" className="text-link">
-                Edit plan <ArrowRight size={14} />
-              </Link>
+              {target && today && (
+                <p className="fine">
+                  {target.day < today
+                    ? "Overdue"
+                    : target.day === today
+                      ? "Due today"
+                      : "Up next"}{" "}
+                  · <time dateTime={target.day}>{target.day}</time>
+                  <br />
+                  <Link href={"/learn/" + target.lesson_id}>
+                    {lookup(target.lesson_id)?.title}
+                  </Link>
+                </p>
+              )}
+              <div className="actions">
+                <Link href="/planner" className="text-link">
+                  {target ? "Manage schedule" : "Schedule lessons"}{" "}
+                  <ArrowRight size={14} />
+                </Link>
+                <Link href="/onboarding" className="text-link">
+                  Edit goal
+                </Link>
+              </div>
             </div>
           </div>
           <StarProgress data={data} lessons={[...active.lessons, ...all]} />
@@ -343,6 +369,9 @@ function Dashboard({ user, data }: { user: Person; data: Progress }) {
                 ? "Last achievement · " + latest.title
                 : "Pass your first knowledge check to earn 100 XP."}
             </p>
+            <Link className="text-link" href="/report">
+              View report <ArrowRight size={15} />
+            </Link>
           </div>
           {!user.verified && (
             <div className="unit verification">

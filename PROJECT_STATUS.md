@@ -14,7 +14,8 @@
 - Administrator search, pagination, account suspension and restoration, session revocation, counts, JSON exports, audit log and private contact messages. No default operator credentials. Test accounts and messages were removed.
 - [Labs](http://localhost:3000/labs) includes 15 Linux machine templates, 50 server-graded challenges, hints, catalog search, difficulty and progress filters, capture history, continuation and review. Activity and credit follow the learner across machines and appear on the dashboard and in the learning export.
 - All 23 concept sections have inline practice games. Signed-in learners can earn one star per game, replay and resume unfinished sections from the dashboard. Guest practice stays in the current lesson.
-- Seven Alembic revisions, 32 mapped application tables, [physical ER diagram](docs/architecture/erd.md) and [OpenAPI snapshot](docs/api/openapi.json). Native startup scripts, CI workflow and [operations guide](docs/deployment/runbook.md).
+- Private [study planner](http://localhost:3000/planner) with target dates and calendar download, [learning report](http://localhost:3000/report) with review queue and print layout, and administrator audit search.
+- Eight Alembic revisions, 33 mapped application tables, [physical ER diagram](docs/architecture/erd.md) and [OpenAPI snapshot](docs/api/openapi.json). Native startup scripts, CI workflow and [operations guide](docs/deployment/runbook.md).
 
 ## Decisions and in-progress work
 
@@ -41,7 +42,7 @@ Production acceptance, live infrastructure and institutional permissions remain 
 
 - The revised native CI has not been exercised on a hosted Linux runner. SMTP delivery, hosted HTTPS, proxy and secret integration, centralized monitoring, production backups and independent security testing remain unverified. Automated scans are partial evidence.
 - The development pilot has a shared proxy peer limit, CLI maintenance, a local mail spool and a single application database owner. Registration conflicts can reveal an existing email. Secure local files, separate runtime and migration privileges, harden identity and review enrollment abuse before internet exposure. Passkeys, MFA, notification delivery and fully managed retention remain open.
-- The course editor, full assessment rubrics, richer personal scheduling, advanced teaching models and professional competency evidence remain open. The current role explorer covers three introductory profiles. The full content targets remain in [the PRD](docs/product.md).
+- The course editor, full assessment rubrics, recurring schedules and reminders, advanced teaching models and professional competency evidence remain open. The current role explorer covers three introductory profiles. The full content targets remain in [the PRD](docs/product.md).
 - The Linux console runs inside the learner's browser. Hosted targets, remote desktop, vulnerable workloads, terminal gateways, live SOC, ranges, competitions, collaboration, tenant workspaces, AI inference and certification remain closed. Local practice has no hosted isolation or anti-cheat certification.
 
 ## Next gates
@@ -112,3 +113,20 @@ The publisher checks game IDs, section order and version alignment. FastAPI grad
 | Local preview | Rebuilt with the normal API on port 8000. The localhost:3000 contract matched the snapshot, health passed and 23 boards aligned to 11 lessons without private grading fields. Anonymous progress returned 401. Edge verified a guest solve, next concept focus, reset on reload and 15 machine rows. Git diff whitespace checks passed. |
 
 Live Firebase and Google account flows, other browser engines, physical touch devices, manual screen-reader testing, hosted CI and deployment remain untested in this increment. No production or isolation approval is implied.
+
+## Study planning, learning reports and audit review
+
+The signed-in workspace now connects the dashboard, planner and learning report. Students can assign one target date per unfinished lesson, reschedule, remove, filter by day, compare estimated minutes against a weekly goal and download upcoming dates as all-day calendar events. The dashboard shows the earliest unfinished target. Completion comes from the first passed check. The report uses the most recent result for review suggestions and retains earned credit after a later miss. The settings export retrieves the profile, progress and study plan for one authenticated principal.
+
+Verified platform administrators can filter audit events by action, actor ID, subject and inclusive UTC dates, copy IDs and download the current results page. Filters travel in a JSON body. The existing audit list contract remains available.
+
+| Check | Local Windows outcome |
+| --- | --- |
+| Recovery and schema | Before upgrading, a cold backup restored to a separate loopback server matched all 33 public tables including Alembic and 447 rows. Applied revision 0008 locally. Alembic current and check passed. The disposable upgrade → base → head cycle and refusal to discard saved plans passed. Regenerated 44 HTTP paths and the diagram for 33 application tables. |
+| API | 33 Python tests passed, including session ownership, revocation, date validation, concurrent upserts, account deletion, retained credit, score projection, audit pagination and denial tests. Ruff formatting and lint passed for 38 files, mypy for 18 sources. pip check and pip-audit passed. |
+| Web | Clean npm install, Prettier, ESLint, TypeScript, guest asset verification, optimized Next build and three Node tests passed. npm audit initially reported one moderate development dependency issue. Updated the nested minimatch from 11.0.23 to 11.0.31 and its glob dependency. Verified the installed version after npm ci. npm audit reported zero findings. npm warned about the existing ESLint 9 deprecation and install-script approvals. Node reported module-type detection for the calendar unit test. |
+| Edge | First checks caught a calendar label mismatch and an audit selector matching a hidden option. Corrected the date buttons to use visible text with extra screen-reader detail and scoped assertions to the events table. All 19 tests passed in 2.7 minutes using the local provider and an isolated schema, including existing games and Linux machines. After the clean install and calendar file identifier change, rebuilt and reran planner, report and audit tests. All three passed. Includes retry after a failed save, calendar and JSON downloads, PDF rendering and automated accessibility checks. |
+| Layout | 144 layout checks passed across planner, date editor and report at 24 widths from 320 to 1920 px in light and dark modes. Inspected desktop renders and the narrow dark planner. |
+| Local preview | Health, homepage, planner, report, admin and 11-lesson catalog returned 200. The live OpenAPI matched the snapshot. Anonymous study plan, learning export, check history and admin audit requests returned 401. Checked 41 static browser assets for configured private keys, database markers and private catalog paths. No matches found. |
+
+Calendar downloads are one-time snapshots. Reimporting may create duplicates. No reminders, synchronization or time tracking are enabled. Native calendar import, physical printing, live Firebase and Google sign-in, additional browser engines, manual screen-reader review, hosted CI, production load and independent security testing remain unverified. The pilot remains local. See the [runbook](docs/deployment/runbook.md#study-planner-reports-and-audit-search).

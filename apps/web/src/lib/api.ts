@@ -107,6 +107,21 @@ export interface Progress {
   attempts: number;
 }
 export type Message = { message: string };
+export type StudyPlan = {
+  items: {
+    lesson_id: string;
+    day: string;
+    completed_at: string | null;
+    updated_at: string;
+  }[];
+};
+export function useStudyPlan(user: Person) {
+  return useQuery({
+    queryKey: ["progress", user.id, "study-plan"],
+    queryFn: () => api<StudyPlan>("study-plan"),
+    staleTime: 0,
+  });
+}
 export class RequestError extends Error {
   constructor(
     message: string,

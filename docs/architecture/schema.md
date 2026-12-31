@@ -33,6 +33,8 @@ erDiagram
   quiz_attempts ||--|{ quiz_responses : records
   users ||--o{ lesson_progress : earns
   lessons ||--o{ lesson_progress : tracks
+  users ||--o{ planned_lessons : schedules
+  lessons ||--o{ planned_lessons : targets
   users ||--o{ game_stars : earns
   lessons ||--o{ game_stars : groups
   users ||--o{ bookmarks : saves
@@ -51,6 +53,10 @@ Revision 0004 uses the owner as the primary key of `machine_runs` and a unique r
 Revision 0006 widens the objective constraint to 1–4 and adds `machine_activity`, keyed by owner and machine. Start and grade transactions increment counters atomically and set the most recent activity time. No historical counts are inferred. Deletion cascades to these rows. Completion and totals derive from the validated catalog and first credits. Keep machine identifiers and objective order stable across deployments.
 
 Revision 0007 adds `game_stars`. The composite primary key covers learner, lesson and stable game ID. A first solve inserts a timestamp and touches lesson recency in one transaction. Conflicting inserts preserve the first timestamp. Both foreign keys cascade on deletion. Moves and failed attempts are discarded. Counts include only available games in published revisions. Shared lessons retain credit across paths.
+
+## Study dates
+
+Revision 0008 adds `planned_lessons` keyed by user and lesson. Both foreign keys cascade on deletion. A checked DATE stores a target day and TIMESTAMPTZ records the last change. A PostgreSQL upsert handles concurrent requests for one lesson. Moving a date never changes the completion timestamp. Reads join progress on both keys and exclude unpublished lessons. Switching paths retains dates. Reports read existing attempts and completion records without persisting extra copies.
 
 ## Planned extensions by aggregate
 

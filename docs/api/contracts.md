@@ -10,12 +10,16 @@ The web layout reads the optional `nx_theme` cookie for presentation only. Neith
 | POST auth/register, login | Email, password, name on registration → new session | Public |
 | POST auth/forgot, reset, verify | Email or one-use token plus replacement password when needed | Public |
 | GET users/me | Current account and path or JSON null for an anonymous visitor | Optional session |
+| GET users/me/export | Account, learning summary and study plan in one response | Session owner |
 | GET auth/sessions, DELETE auth/sessions/{id}, POST auth/logout, auth/resend | Devices, revocation and verification. Logout is idempotent. | Session owner |
 | POST learning-paths/recommend, learning-paths/placement | Profile inputs return a recommendation. Three placement answers return a score. | Public recommendation, signed-in placement |
 | PUT users/me/profile | Validated experience, preferences and selected path → new active enrollment | Session owner |
 | DELETE users/me | Password-confirmed account deletion | Session owner |
 | GET learning-paths, courses, modules, lessons, visualizations | Ordered published projections without assessment keys | Public |
 | GET progress | Current path, saved records, completion evidence, recent activity, stars, game_counts, machine_solves and labs | Session owner |
+| GET progress/checks | Attempt counts and up to five recent scores per published lesson | Session owner |
+| GET study-plan | Scheduled published lessons with dates and completion | Student and owner |
+| PUT study-plan/{lesson_id}, DELETE study-plan/{lesson_id} | Set a target date or remove the current account's date | Student and owner |
 | POST lessons/{key}/games/{game_id} | Validate a practice board and return feedback. First signed-in solve earns a star. | Public practice or session owner for saving |
 | GET machines/catalog | Machine names, IDs, difficulty, topics, briefs and challenge titles with hints | Public |
 | GET machines | Enabled state, server clock, session duration, current assignment or null, solves and labs | Student permission |
@@ -26,6 +30,7 @@ The web layout reads the optional `nx_theme` cookie for presentation only. Neith
 | PUT lessons/{id}/state | Optional note, bookmark, playback position and validated simulation inputs → persisted state | Session owner |
 | POST quizzes/{id}/attempts | Question and option IDs → pass status, per-question feedback and progress | Session owner |
 | GET admin/overview, users, audit | Counts, searchable paginated accounts, events | Platform permission |
+| POST admin/audit/search | Exact filters and inclusive UTC dates, with paginated events and action choices | Platform permission |
 | PATCH admin/users/{id} | Access status → revoked sessions, audit entry | Platform permission |
 | POST contact | Category, reply address and message → local inbox reference | Public, throttled |
 | GET admin/inbox, DELETE admin/inbox/{id} | Review and remove requests. Both operations produce audit entries. | Platform permission |
@@ -35,6 +40,22 @@ See the [exported OpenAPI schema](openapi.json) and [local live definition](http
 Admin account and inbox pages contain up to 10 records. Audit pages contain up to 20. Use a one-based page query parameter and an optional account search term q of up to 80 characters. The server requires a verified, active user with platform.manage. Admin routes protect other platform administrators. The current catalog fits in one response. All student resources use the current session principal. The service accepts no client-provided completion or XP values.
 
 Notes are plain text up to 5,000 characters. Empty text removes a note. A missing field leaves its value alone. A lesson visit can save an empty object. The TCP model persists steps 0 to 3 and a pair of allowed starting values. A quiz request maps every question ID to exactly one option ID. Answers from another question or lesson are rejected. The response returns earned points and hints for missed items.
+
+## Study dates, reports and exports
+
+`GET study-plan` returns `{items: [{lesson_id, day, completed_at, updated_at}]}` ordered by day and lesson ID. Dates are calendar days. The interface uses UTC to decide what is due today. Timestamps are timezone-aware. A null completion means the lesson has yet to be passed.
+
+Send `{"day":"2028-02-29"}` to PUT with an exact YYYY-MM-DD date from 2000-01-01 through 2100-12-31 inclusive. Repeating the same day leaves the timestamp unchanged. A different date replaces that lesson's date. An unknown or unpublished lesson returns 404. DELETE accepts `{}` and succeeds even if the caller has no such entry. Mutations return a message. Neither operation writes to progress.
+
+`GET progress/checks` returns an array of `{lesson_id, title, attempts, recent: [{score, total, created_at}]}`. Each attempted published lesson appears once, in descending order of latest attempt. The API returns the five latest scores per lesson newest first. It provides no answers or option IDs. The review queue uses the latest result even when a prior pass earned permanent credit.
+
+`GET users/me/export` returns `account` from users/me, `learning` from progress and `study_plan` from study-plan, bound to one authenticated principal. A user without the student role receives an empty plan in this export. The calendar file and print view are generated locally. There is no external calendar connection or share URL.
+
+## Administrator audit search
+
+`POST admin/audit/search` keeps search terms out of the URL. Use an empty object for the first page or combine exact filters. Optional fields are `action` (1–80 lowercase letters, digits, dots or hyphens), `actor_id` (32 lowercase hexadecimal characters), `subject` (1–80 letters, digits, underscores or hyphens), and inclusive `start` and `end` UTC dates in YYYY-MM-DD. Omit unused filters or send null. The optional `page` is an integer from 1 through 10000. A reversed date range returns 422.
+
+The result has `items` (up to 20 existing audit events, newest first with ascending ID for ties), `has_next` and `actions` (all distinct action choices). Page offsets may shift as new activity arrives. The original `GET admin/audit` still returns an array. Both endpoints require a verified platform administrator.
 
 ## Concept games
 

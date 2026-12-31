@@ -231,7 +231,7 @@ const pages: Record<string, PageContent> = {
     sections: [
       [
         "Account and learning records",
-        "We store your name, email, account details, browser sessions, goals, study preferences, notes, bookmarks, quiz responses and progress. Labs records temporary machine assignments, flag credit and activity events. Terminal commands stay in your browser.",
+        "We store your name, email, account details, browser sessions, goals, study preferences, lesson dates, notes, bookmarks, quiz responses and progress. Labs records temporary machine assignments, flag credit and activity events. Terminal commands stay in your browser.",
       ],
       [
         "Cookies and service providers",
@@ -243,7 +243,7 @@ const pages: Record<string, PageContent> = {
       ],
       [
         "Your controls",
-        "Review sessions, download a learning summary or delete your account in settings. Deletion removes dependent study data and detaches the audit actor. Ask the operator about outstanding messages and backups.",
+        "Review sessions, download your learning data or delete your account in settings. Deletion removes dependent study data and detaches the audit actor. Manage copies of downloads, printed reports and imported calendar events separately. Ask the operator about outstanding messages and backups.",
         "Manage account",
         "/settings",
       ],

@@ -171,7 +171,9 @@ test("local operator permission, suspension, audit and private contact inbox", a
     await page.getByRole("button", { name: "Restore" }).click();
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Audit log" }).click();
-    await expect(page.getByText("access.disabled").first()).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: "Audit events" }),
+    ).toContainText("access.disabled");
     await page.getByRole("button", { name: "Inbox", exact: true }).click();
     const ticket = page
       .locator("section")

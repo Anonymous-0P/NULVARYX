@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from . import admin, auth, contact, education, machines
+from . import admin, auth, contact, education, machines, planner
 from .db import settings
 from .security import DB
 
@@ -59,5 +59,12 @@ def readiness(db: DB) -> dict[str, str]:
     return {"status": "ok"}
 
 
-for routes in [auth.router, education.router, admin.router, contact.router, machines.router]:
+for routes in [
+    auth.router,
+    education.router,
+    admin.router,
+    contact.router,
+    machines.router,
+    planner.router,
+]:
     app.include_router(routes, prefix=prefix)

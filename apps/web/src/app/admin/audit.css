@@ -1,0 +1,117 @@
+.audit-filters {
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.audit-fields {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 1.2fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.audit-filters .actions {
+  gap: 8px;
+}
+.audit-empty {
+  margin-top: 20px;
+  padding: 40px 20px;
+  text-align: center;
+}
+.audit-empty h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+.audit-table {
+  margin-top: 16px;
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.audit-table th:nth-child(-n + 2) {
+  width: 18%;
+}
+.audit-table td {
+  padding-block: 12px;
+}
+.audit-table tr:hover {
+  background: var(--panel);
+}
+.audit-mobile {
+  display: none;
+}
+.audit-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.audit-id .mono {
+  user-select: all;
+  color: var(--body);
+  max-width: calc(100% - 44px);
+}
+.audit-id .icon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.audit-id [role="status"]:not(:empty):not(.sr-only) {
+  flex-basis: 100%;
+  white-space: normal;
+  color: var(--red);
+}
+@media (max-width: 1150px) {
+  .audit-fields {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .audit-fields .field {
+    grid-column: span 2;
+  }
+  .audit-fields .field:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 900px) {
+  .audit-mobile {
+    display: inline;
+  }
+  .audit-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .audit-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--line);
+    gap: 8px 20px;
+  }
+  .audit-table td {
+    padding: 0;
+    border: none;
+  }
+  .audit-table td > .audit-mobile {
+    display: block;
+  }
+}
+@media (max-width: 680px) {
+  .audit-fields .field,
+  .audit-fields .field:nth-last-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .audit-filters {
+    padding: 16px;
+  }
+  .audit-filters .btn {
+    padding-inline: 10px;
+  }
+  .audit-table tr {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .audit-table td:nth-child(2) {
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  .audit-table td:nth-child(n + 3) {
+    margin-block: 4px;
+  }
+}

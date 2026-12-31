@@ -18,6 +18,12 @@ Play the [first concept game](http://localhost:3000/learn/first-byte#games) or [
 
 On the homepage, select a globe marker or its label for a learning shortcut. Press **Escape** to dismiss the details. The globe illustrates study topics. It displays no network activity.
 
+## Plan and review
+
+Open the [study planner](http://localhost:3000/planner) from the dashboard or account menu. Select a day and choose **Add lesson**. Set one date per unfinished lesson, move it or remove it without changing credit. Compare the week's estimated minutes with your goal. Download upcoming unfinished lessons as an all-day calendar file. Importing the file creates a separate copy. Edits in the Academy do not sync to it.
+
+The [learning report](http://localhost:3000/report) shows the last seven UTC days, recent check scores, practice totals and a review queue. Follow a review link to retry a missed check. Passing clears the recommendation, and a later miss leaves earned XP intact. Use **Print or save PDF** to keep a private copy.
+
 ## Windows startup
 
 Use Windows x64, Windows PowerShell 5.1 or PowerShell 7, Node.js 24 with npm, Python 3.14 and free loopback ports 3000, 8000 and 55432. Run commands from the repository root. The initial setup downloads packages. No AI model, Docker daemon, hypervisor or paid service is needed.
@@ -55,6 +61,8 @@ $env:PYTHONPATH = 'apps/api'
 
 Sign in again and open [Administration](http://localhost:3000/admin). Use `demote` to remove the role. Both actions invalidate the target’s sessions and record an audit event. The operator UI can suspend student access, inspect activity and review private contact requests. Platform administrators cannot suspend each other through the web UI.
 
+In **Audit log**, filter by action, actor ID, subject or inclusive UTC dates. Copy account IDs from **Accounts**. Apply filters before exporting the current page of events. Keep audit exports private.
+
 ## Verification
 
 Use dedicated local development data with `AUTH_PROVIDER=local`, SMTP disabled and a private mailbox. The browser suite creates disposable accounts, tests the private mailbox and temporarily promotes its own test operator. It expects the native app at localhost:3000 and API at 127.0.0.1:8000 by default. Never point it at Firebase or a shared or hosted environment. See [isolated browser verification](docs/deployment/runbook.md#browser-machines) for alternate ports.
@@ -65,7 +73,7 @@ Use dedicated local development data with `AUTH_PROVIDER=local`, SMTP disabled a
 .venv\Scripts\ruff.exe format --check apps/api database tests scripts
 .venv\Scripts\mypy.exe apps/api
 .venv\Scripts\python.exe -m pytest -q
-node --test tests/unit/handshake.test.mjs
+node --test tests/unit/handshake.test.mjs tests/unit/calendar.test.mjs
 npm run lint
 npm run format:check
 npm run typecheck

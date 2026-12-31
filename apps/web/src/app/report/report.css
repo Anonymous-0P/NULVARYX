@@ -1,0 +1,249 @@
+.learning-report {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.report-imprint {
+  display: none;
+}
+.report-heading {
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.learning-report h2 {
+  font-size: 22px;
+}
+.learning-report h3 {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+.learning-report h1 + p,
+.learning-report h2 + p {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.report-summary {
+  margin: 32px 0;
+  border-block: 1px solid var(--line);
+  padding-block: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.report-summary div + div {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(12px, 3vw, 48px);
+}
+.report-summary dt {
+  color: var(--body);
+  font-size: 14px;
+}
+.report-summary dd {
+  font-size: clamp(26px, 2.7vw, 38px);
+  line-height: 1.2;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  margin-top: 6px;
+}
+.report-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(292px, 1fr);
+  gap: clamp(32px, 4vw, 64px);
+}
+.report-columns section + section {
+  margin-top: 36px;
+}
+.report-review {
+  padding: clamp(18px, 2vw, 28px);
+}
+.report-review h2 svg,
+.report-review li span,
+.report-review .text-link {
+  color: var(--brand);
+}
+.report-review ul,
+.report-review .text-link,
+.report-history ul,
+.report-practice dl {
+  margin-top: 20px;
+}
+.report-review li,
+.report-history ul > li,
+.report-practice dl > div {
+  border-top: 1px solid var(--line);
+}
+.report-review li a,
+.report-history ul > li {
+  padding-block: 16px;
+}
+.report-review li a:hover {
+  color: var(--brand);
+}
+.report-review li:last-child a {
+  padding-bottom: 0;
+}
+.report-review li span {
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.report-history ul > li {
+  flex-wrap: wrap;
+}
+.report-history .fine,
+.report-review .fine {
+  margin-top: 4px;
+}
+.report-history ol {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.report-history ol li {
+  font: 12px/1.5 var(--mono);
+  background: var(--raised);
+  border-radius: 5px;
+  padding: 4px 7px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.report-history ol .success {
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+}
+.report-activity ol {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-height: 126px;
+  background: repeating-linear-gradient(
+      0deg,
+      var(--line) 0 1px,
+      transparent 1px 37px
+    )
+    bottom 27px left / 100% 75px no-repeat;
+}
+.report-activity li {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: column;
+  font: 12px/18px var(--mono);
+}
+.report-bar {
+  width: 60%;
+  max-width: 30px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+  margin-top: 6px;
+}
+.report-activity time {
+  margin-top: 9px;
+  color: var(--sub);
+}
+.report-practice dl > div {
+  padding-block: 14px;
+  font-size: 14px;
+}
+.report-practice dd {
+  font-weight: 550;
+  white-space: nowrap;
+}
+.report-practice svg {
+  color: var(--sub);
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+@media screen and (max-width: 840px) {
+  .report-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 520px) {
+  .report-summary dt {
+    font-size: 13px;
+    min-height: 3.1em;
+  }
+  .report-summary {
+    margin-block: 24px;
+    padding-block: 16px;
+    gap: 8px;
+  }
+  .report-review li a {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+@media print {
+  body:has(.learning-report) {
+    color-scheme: light;
+    --bg: white;
+    --panel: white;
+    --raised: white;
+    --text: black;
+    --body: #222;
+    --sub: #444;
+    --line: #bbb;
+    --brand: #222;
+    --success: #222;
+  }
+  body:has(.learning-report) :is(.skip, .topbar, .workspace-nav, footer),
+  .learning-report :is(button, .text-link, .report-review li span) {
+    display: none;
+  }
+  body:has(.learning-report) main {
+    min-height: 0;
+  }
+  .learning-report {
+    width: 100%;
+    padding: 0;
+  }
+  .report-imprint {
+    display: block;
+    font: 650 12px var(--display);
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .report-heading h1 {
+    font-size: 26px;
+  }
+  .report-summary {
+    margin-block: 18px;
+    padding-block: 12px;
+  }
+  .report-columns {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 24px;
+  }
+  .report-review {
+    padding: 0;
+    border: none;
+  }
+  .report-columns section + section {
+    margin-top: 20px;
+  }
+  .report-activity,
+  .report-practice,
+  .report-history ul > li,
+  .report-review li {
+    break-inside: avoid;
+  }
+  .report-columns h2,
+  .report-columns h2 + p {
+    break-after: avoid;
+  }
+  .report-history ul > li,
+  .report-review li a {
+    padding-block: 8px;
+  }
+  .report-history ol li {
+    padding: 0;
+  }
+  .report-history ol {
+    gap: 12px;
+  }
+  .report-bar {
+    background: #555;
+    print-color-adjust: exact;
+  }
+}
